@@ -1,6 +1,6 @@
 {
   "name": "territory",
-  "version": "3.1.0",
+  "version": "4.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve --host 0.0.0.0",
@@ -14,7 +14,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "vitest",
     "test:coverage": "vitest run --coverage",
-    "lint": "eslint \"src/**/*.ts\"",
+    "lint": "eslint \"src/**/*.{ts,html}\"",
     "deploy": "node scripts/deploy.js",
     "test-congregation": "ng serve --configuration=test-congregation",
     "format": "prettier --write .",
@@ -35,12 +35,16 @@
     "@angular/platform-browser-dynamic": "~22.2.4",
     "@angular/router": "~22.2.4",
     "@angular/service-worker": "~22.2.4",
+    "@fontsource/roboto": "^5.3.0",
+    "@protomaps/basemaps": "5.7.2",
     "@tmcw/togeojson": "^7.1.3",
     "@xmldom/xmldom": "^0.9.12",
     "canvas-confetti": "^1.9.4",
     "firebase": "^11.10.0",
     "leaflet": "^1.9.4",
+    "maplibre-gl": "6.17.0",
     "pdf-lib": "^1.17.1",
+    "pmtiles": "4.5.0",
     "rxjs": "~7.8.2",
     "tslib": "^2.9.1",
     "zone.js": "~0.15.1"
@@ -87,10 +91,10 @@
     "webpack-bundle-analyzer": "^4.10.2"
   },
   "lint-staged": {
-    "*.{html,json,scss,css,md}": [
+    "*.{json,scss,css,md}": [
       "prettier --write"
     ],
-    "*.ts": [
+    "*.{ts,html}": [
       "eslint --fix",
       "prettier --write"
     ]
