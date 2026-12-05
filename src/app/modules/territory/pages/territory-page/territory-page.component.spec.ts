@@ -5,32 +5,7 @@ import { SpinnerService } from '@core/services/spinner.service';
 import { CardService } from '@core/services/card.service';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { of } from 'rxjs';
-import { Component, Input } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { CardXlComponent } from '../../../../shared/components/card-xl/card-xl.component';
-import { CardSComponent } from '../../../../shared/components/card-s/card-s.component';
-
-@Component({
-  selector: 'app-card-xl',
-  template: '',
-  standalone: true,
-})
-class MockCardXlComponent {
-  @Input() mapSRC: any;
-  @Input() mapName: any;
-  @Input() mapURL: any;
-}
-
-@Component({
-  selector: 'app-card-s',
-  template: '',
-  standalone: true,
-})
-class MockCardSComponent {
-  @Input() territoryNumber: any;
-  @Input() active: any;
-  @Input() routeLink: any;
-}
 
 describe('TerritoryPageComponent', () => {
   let component: TerritoryPageComponent;
@@ -62,12 +37,7 @@ describe('TerritoryPageComponent', () => {
         { provide: SpinnerService, useValue: mockSpinnerService },
         { provide: CardService, useValue: mockCardService },
       ],
-    })
-      .overrideComponent(TerritoryPageComponent, {
-        remove: { imports: [CardXlComponent, CardSComponent] },
-        add: { imports: [MockCardXlComponent, MockCardSComponent] },
-      })
-      .compileComponents();
+    }).compileComponents();
   });
 
   beforeEach(() => {
@@ -119,7 +89,7 @@ describe('TerritoryPageComponent', () => {
   it('should load maps from sessionStorage if available', () => {
     sessionStorage.setItem(
       'territorioMaps',
-      JSON.stringify([{ mapSRC: 'session', mapName: 'name', link: 'link' }]),
+      JSON.stringify([{ name: 'Sesión', src: 'session', link: 'link' }]),
     );
     fixture = TestBed.createComponent(TerritoryPageComponent);
     component = fixture.componentInstance;
@@ -127,7 +97,7 @@ describe('TerritoryPageComponent', () => {
 
     expect(mockSpinnerService.cargarSpinner).not.toHaveBeenCalled();
     expect(mockTerritoryDataService.getMaps).not.toHaveBeenCalled();
-    expect(component.territorioMaps()[0].mapSRC).toBe('session');
+    expect(component.territorioMaps()[0].src).toBe('session');
   });
 
   it('should group territories by locality on init', () => {
@@ -182,5 +152,94 @@ describe('TerritoryPageComponent', () => {
     fixture.detectChanges();
 
     expect(component.localitiesWithTerritories()).toHaveLength(0);
+  });
+
+  describe('list of numbers', () => {
+    const localities = [
+      {
+        name: 'Wheelwright',
+        key: 'wheelwright',
+        territoryPrefix: 'T',
+        storageKey: 'a',
+        hasNumberedTerritories: true,
+      },
+      {
+        name: 'Rural',
+        key: 'rural',
+        territoryPrefix: 'R',
+        storageKey: 'b',
+        hasNumberedTerritories: true,
+      },
+    ];
+
+    const render = (): HTMLElement => {
+      localStorage.setItem('tokenConductor', 'x');
+      mockTerritoryDataService.getNumberTerritory.mockReturnValue(
+        of([
+          {
+            wheelwright: [
+              { collection: 'W-1', territorio: 1 },
+              { collection: 'W-12', territorio: 12 },
+              { collection: 'W-21', territorio: 21 },
+            ],
+            rural: [{ collection: 'R-3', territorio: 3 }],
+          },
+        ]),
+      );
+      fixture = TestBed.createComponent(TerritoryPageComponent);
+      component = fixture.componentInstance;
+      component.localities = localities;
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    const tiles = (el: HTMLElement): string[] =>
+      Array.from(el.querySelectorAll('section[aria-label^="Territorios de"] a')).map((a) =>
+        (a.textContent ?? '').trim(),
+      );
+
+    it('shows only the numbers, with no status text', () => {
+      const el = render();
+
+      expect(tiles(el)).toEqual(['1', '12', '21']);
+      expect(el.textContent).not.toMatch(/Libre|En curso|Lista/);
+    });
+
+    it('switches locality from the tabs and clears the search', () => {
+      const el = render();
+      component.onSearch({ target: { value: '12' } } as unknown as Event);
+      component.selectLocality('rural');
+      fixture.detectChanges();
+
+      expect(tiles(el)).toEqual(['3']);
+      expect(component.query()).toBe('');
+    });
+
+    it('filters by the digits typed and ignores everything else', () => {
+      const el = render();
+
+      component.onSearch({ target: { value: 'n° 2' } } as unknown as Event);
+      fixture.detectChanges();
+      expect(tiles(el)).toEqual(['12', '21']);
+
+      component.onSearch({ target: { value: '99' } } as unknown as Event);
+      fixture.detectChanges();
+      expect(tiles(el)).toEqual([]);
+      expect(el.textContent).toContain('No hay un territorio con ese número en Wheelwright');
+    });
+
+    it('hides the numbers from a visitor but keeps the maps open to everyone', () => {
+      localStorage.clear();
+      sessionStorage.setItem(
+        'territorioMaps',
+        JSON.stringify([{ name: 'Wheelwright', src: 's', link: 'wheelwright' }]),
+      );
+      fixture = TestBed.createComponent(TerritoryPageComponent);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+
+      expect(el.querySelector('section[aria-label^="Territorios de"]')).toBeNull();
+      expect(el.querySelector('a[href="/wheelwright"]')?.textContent).toContain('Wheelwright');
+    });
   });
 });

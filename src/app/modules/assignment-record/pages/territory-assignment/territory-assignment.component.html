@@ -1,15 +1,18 @@
-<div class="max-w-[100vw] px-4 py-8 relative">
+<div class="max-w-[100vw] px-4 py-6 relative">
+  <h1 class="m-0 mb-6 text-center text-3xl font-bold tracking-tight text-content">
+    Registro de {{ localityName }}
+  </h1>
   @if (filterDataListFull() && filterDataListFull().length > 0) {
     <!-- Toolbar Controls -->
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 mb-8 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+    <div class="bg-surface-2 border border-outline/40 rounded-2xl p-5 mb-8 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
       
       <!-- Filter -->
       <div class="flex items-center gap-3 w-full md:w-auto">
-        <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-400">
+        <div class="w-10 h-10 rounded-full bg-surface-3 flex items-center justify-center text-content-muted">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
         </div>
         <select
-          class="bg-slate-800 border border-slate-700 text-white font-bold rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all cursor-pointer shadow-sm w-full md:w-auto"
+          class="bg-surface-3 border border-outline/40 text-content font-bold rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all cursor-pointer shadow-sm w-full md:w-auto"
           [(ngModel)]="selectedValueFilter"
           (ngModelChange)="sortByDate($event)"
         >
@@ -24,7 +27,7 @@
       <!-- Actions -->
       <div class="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
         <button 
-          class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white px-4 py-2.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-2" 
+          class="bg-surface-3 hover:bg-surface-3 border border-outline/40 text-content px-4 py-2.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-2" 
           (click)="refreshData()" 
           title="Refrescar datos"
         >
@@ -34,7 +37,7 @@
         
         @if (hasPendingChanges()) {
           <button 
-            class="bg-emerald-600 hover:bg-emerald-500 border border-transparent text-white px-5 py-2.5 rounded-xl font-bold transition-all cursor-pointer shadow-lg hover:shadow-emerald-500/25 flex items-center gap-2" 
+            class="bg-success hover:brightness-110 border border-transparent text-success-on px-5 py-2.5 rounded-xl font-bold transition-all cursor-pointer shadow-lg hover:shadow-success/20 flex items-center gap-2" 
             (click)="saveAllChanges()"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
@@ -42,7 +45,7 @@
           </button>
           
           <button 
-            class="bg-rose-900/50 hover:bg-rose-800/80 border border-rose-800 text-rose-300 hover:text-white px-4 py-2.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-2" 
+            class="bg-danger/15 hover:bg-danger/15 border border-danger text-danger hover:text-content px-4 py-2.5 rounded-xl font-bold transition-colors cursor-pointer flex items-center gap-2" 
             (click)="discardAllChanges()"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -51,11 +54,11 @@
         }
         
         <button 
-          class="bg-rose-600 hover:bg-rose-500 border border-transparent text-white px-4 py-2.5 rounded-xl font-bold transition-all cursor-pointer shadow-lg hover:shadow-rose-500/25 flex items-center gap-2" 
+          class="bg-danger hover:brightness-110 border border-transparent text-danger-on px-4 py-2.5 rounded-xl font-bold transition-all cursor-pointer shadow-lg hover:shadow-danger/20 flex items-center gap-2" 
           (click)="downloadPDF()"
         >
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-          PDF
+          Descargar registro (PDF)
         </button>
       </div>
     </div>
@@ -66,12 +69,12 @@
         <div class="flex flex-col min-w-[340px] max-w-[340px] flex-shrink-0 snap-start">
           
           <!-- Column Header -->
-          <div class="bg-slate-900 border-t-4 border-t-sky-500 border-x border-b border-slate-800 rounded-t-2xl p-4 flex items-center justify-between shadow-sm sticky top-0 z-20">
-            <h3 class="font-extrabold text-xl text-white tracking-wide">
+          <div class="bg-surface-2 border-t-4 border-t-primary border-x border-b border-outline/40 rounded-t-2xl p-4 flex items-center justify-between shadow-sm sticky top-0 z-20">
+            <h3 class="font-extrabold text-xl text-content tracking-wide">
               Territorio {{ item.territorio }}
             </h3>
             <button 
-              class="w-10 h-10 bg-sky-900/30 text-sky-400 hover:bg-sky-500 hover:text-white rounded-full flex justify-center items-center transition-all border border-sky-800 hover:border-sky-400 hover:shadow-lg hover:shadow-sky-500/20 cursor-pointer"
+              class="w-10 h-10 bg-primary/15 text-primary hover:brightness-110 hover:text-content rounded-full flex justify-center items-center transition-all border border-primary hover:border-primary hover:shadow-lg hover:shadow-primary/20 cursor-pointer"
               (click)="addCard(item.collection, i)" 
               title="Añadir registro nuevo"
             >
@@ -80,7 +83,7 @@
           </div>
           
           <!-- Column Body (Cards) -->
-          <div class="bg-slate-950/50 border-x border-b border-slate-800 rounded-b-2xl p-4 flex flex-col gap-4 min-h-[200px]">
+          <div class="bg-surface/50 border-x border-b border-outline/40 rounded-b-2xl p-4 flex flex-col gap-4 min-h-[200px]">
             @for (list of filterDataListFull()[i]; track list.id || list.start) {
               @if (list.end) {
                 <app-territory-card
@@ -99,10 +102,10 @@
 
             @if (filterDataListFull()[i] && filterDataListFull()[i].length === 0) {
               <div class="flex-1 flex flex-col items-center justify-center py-8 opacity-40">
-                <div class="w-12 h-12 rounded-full border-2 border-dashed border-slate-700 flex items-center justify-center mb-2">
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-600"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <div class="w-12 h-12 rounded-full border-2 border-dashed border-outline/40 flex items-center justify-center mb-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-content"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 </div>
-                <span class="text-xs font-bold text-slate-500">Sin historial</span>
+                <span class="text-xs font-bold text-content-muted">Sin historial</span>
               </div>
             }
           </div>
@@ -110,15 +113,15 @@
       }
     </div>
   } @else {
-    <div class="max-w-2xl mx-auto my-16 bg-slate-900 border border-slate-800 rounded-3xl p-12 text-center shadow-2xl">
-      <div class="w-24 h-24 bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-6 text-slate-600 shadow-inner">
+    <div class="max-w-2xl mx-auto my-16 bg-surface-2 border border-outline/40 rounded-3xl p-12 text-center shadow-2xl">
+      <div class="w-24 h-24 bg-surface-3 rounded-full flex items-center justify-center mx-auto mb-6 text-content shadow-inner">
         <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 22v-6h6"/></svg>
       </div>
-      <h4 class="text-3xl font-extrabold text-white mb-4">Sin datos disponibles</h4>
-      <p class="text-slate-400 text-lg mb-8">No hay registros de territorios para mostrar en este momento.</p>
+      <h4 class="text-3xl font-extrabold text-content mb-4">Sin datos disponibles</h4>
+      <p class="text-content-muted text-lg mb-8">No hay registros de territorios para mostrar en este momento.</p>
       
       <button 
-        class="bg-sky-600 hover:bg-sky-500 text-white px-8 py-3 rounded-xl font-bold transition-all shadow-lg hover:shadow-sky-500/25 inline-flex items-center gap-3 cursor-pointer"
+        class="bg-primary hover:brightness-110 text-primary-on px-8 py-3 rounded-xl font-bold transition-all shadow-lg hover:shadow-primary/20 inline-flex items-center gap-3 cursor-pointer"
         (click)="refreshData()"
       >
         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 22v-6h6"/></svg>

@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, beforeEach, afterEach, it, expect, vi } from 'vitest';
 import { of } from 'rxjs';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 
 import { HomeDeparturePageComponent } from './home-departure-page.component';
 import { TerritoryDataService } from '@core/services/territory-data.service';
@@ -135,5 +135,105 @@ describe('HomeDeparturePageComponent', () => {
 
     vi.advanceTimersByTime(3000);
     expect(component.showPrintModal()).toBe(false);
+  });
+});
+
+describe('HomeDeparturePageComponent: opening straight on a group', () => {
+  const setup = (
+    groups: { id: string }[],
+    query: Record<string, string> = {},
+  ): { navigate: ReturnType<typeof vi.fn> } => {
+    const navigate = vi.fn().mockResolvedValue(true);
+    TestBed.configureTestingModule({
+      imports: [HomeDeparturePageComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: TerritoryDataService,
+          useValue: {
+            getGroupList: vi.fn().mockReturnValue(of(groups)),
+            getWeeklyDepartures: vi.fn().mockReturnValue(of([])),
+            getWeeklyDeparture: vi.fn().mockReturnValue(of({ departure: [] })),
+            getDepartures: vi.fn().mockReturnValue(of({ departure: [] })),
+          },
+        },
+        {
+          provide: DeparturePdfService,
+          useValue: {
+            getPrintRangeDescription: vi.fn().mockReturnValue(''),
+            getPrintWeekRange: vi.fn().mockReturnValue({ label: '' }),
+          },
+        },
+        { provide: Router, useValue: { navigate } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
+        },
+      ],
+    });
+    vi.useFakeTimers();
+    const fixture = TestBed.createComponent(HomeDeparturePageComponent);
+    fixture.detectChanges();
+    vi.runAllTimers();
+    return { navigate, component: fixture.componentInstance };
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('opens the only group there is, replacing the picker in the history', () => {
+    const { navigate } = setup([{ id: 'Grupo 1' }]);
+
+    expect(navigate).toHaveBeenCalledWith(['/salidas/grupo/0'], { replaceUrl: true });
+  });
+
+  it('opens the group the person used last time', () => {
+    localStorage.setItem('salidasGroup', '2');
+
+    const { navigate } = setup([{ id: 'Grupo 1' }, { id: 'Grupo 2' }]);
+
+    expect(navigate).toHaveBeenCalledWith(['/salidas/grupo/2'], { replaceUrl: true });
+  });
+
+  it('opens the first group the first time, without asking', () => {
+    const { navigate } = setup([{ id: 'Grupo 2' }, { id: 'Grupo 1' }]);
+
+    expect(navigate).toHaveBeenCalledWith(['/salidas/grupo/1'], { replaceUrl: true });
+  });
+
+  it('opens the first group when the remembered one no longer exists', () => {
+    localStorage.setItem('salidasGroup', '7');
+
+    const { navigate } = setup([{ id: 'Grupo 1' }, { id: 'Grupo 2' }]);
+
+    expect(navigate).toHaveBeenCalledWith(['/salidas/grupo/1'], { replaceUrl: true });
+  });
+
+  it('never shows a list of groups to choose from', () => {
+    setup([{ id: 'Grupo 1' }, { id: 'Grupo 2' }]);
+
+    expect(document.body.textContent).not.toContain('Seleccioná tu grupo');
+  });
+
+  it('from "Imprimir salidas" shows only the print dialog, then returns to the group', () => {
+    localStorage.setItem('salidasGroup', '2');
+
+    const { navigate, component } = setup([{ id: 'Grupo 1' }, { id: 'Grupo 2' }], {
+      imprimir: '1',
+    });
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(component.showPrintModal()).toBe(true);
+
+    component.closePrintModal();
+    vi.runAllTimers();
+
+    expect(component.showPrintModal()).toBe(false);
+    expect(navigate).toHaveBeenCalledWith(['/salidas/grupo/2'], { replaceUrl: true });
   });
 });

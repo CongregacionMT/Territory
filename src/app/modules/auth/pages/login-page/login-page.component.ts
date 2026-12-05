@@ -1,17 +1,17 @@
 import { Component, inject, signal, ChangeDetectionStrategy, OnInit } from '@angular/core';
-import { NgStyle } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { SpinnerService } from '@core/services/spinner.service';
 import { AuthService } from '@core/services/auth.service';
 import { User } from '@core/models/User';
+import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 
 @Component({
   selector: 'app-login-page',
   templateUrl: './login-page.component.html',
   styleUrls: ['./login-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NgStyle],
+  imports: [ReactiveFormsModule, IconComponent],
 })
 export class LoginPageComponent implements OnInit {
   private readonly router = inject(Router);
@@ -37,7 +37,7 @@ export class LoginPageComponent implements OnInit {
 
   loginAsDriver(driver: User): void {
     this.authService.loginAsDriver(driver);
-    void this.router.navigate(['home']);
+    void this.router.navigate(['salidas']);
   }
 
   loginWithUser(): void {
@@ -51,7 +51,7 @@ export class LoginPageComponent implements OnInit {
     this.authService.login(user.toLowerCase(), password).subscribe({
       next: (users) => {
         if (users.length !== 0) {
-          void this.router.navigate(['home']);
+          void this.router.navigate(['salidas']);
         } else {
           this.loginError.set(true);
         }

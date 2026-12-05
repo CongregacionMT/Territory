@@ -184,15 +184,26 @@ export class TerritoryMapService {
     }
   }
 
+  /**
+   * Best-effort cleanup. Google can throw here when the connection drops and its map already
+   * lost its container; that must not stop the screen from switching to the saved map.
+   */
   destroy(): void {
-    this.userLocationService.destroy();
-    this.kmlService.destroy();
-    if (this.userLocationMarker) {
-      this.userLocationMarker.map = null;
-      this.userLocationMarker = null;
-    }
+    this.runQuietly(() => this.userLocationService.destroy());
+    this.runQuietly(() => this.kmlService.destroy());
+    const marker = this.userLocationMarker;
+    this.userLocationMarker = null;
+    if (marker) this.runQuietly(() => (marker.map = null));
     this.userLocationDot = null;
     this.map = null;
+  }
+
+  private runQuietly(action: () => void): void {
+    try {
+      action();
+    } catch (error) {
+      console.warn('[TerritoryMapService] Cleanup skipped:', error);
+    }
   }
 
   isMapLoaded(): boolean {

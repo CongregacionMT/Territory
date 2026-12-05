@@ -508,6 +508,16 @@ export class TerritoryDataService {
   }
 
   async markDepartureAsReceived(weekId: string, departureId: string): Promise<void> {
+    if (!(await this.tryMarkDepartureAsReceived(weekId, departureId))) {
+      console.error('Error marking departure as received:', weekId, departureId);
+    }
+  }
+
+  /**
+   * Same as markDepartureAsReceived but tells whether it worked. It needs the server (it is a
+   * transaction, so it never overwrites changes an admin made meanwhile): offline it returns false.
+   */
+  async tryMarkDepartureAsReceived(weekId: string, departureId: string): Promise<boolean> {
     const ref = doc(this.firestore, 'WeeklyDepartures', weekId);
     try {
       await runTransaction(this.firestore, async (tx) => {
@@ -521,8 +531,10 @@ export class TerritoryDataService {
           tx.update(ref, { departure: departures });
         }
       });
+      return true;
     } catch (err) {
-      console.error('Error marking departure as received:', err);
+      console.warn('Could not mark departure as received yet:', err);
+      return false;
     }
   }
 

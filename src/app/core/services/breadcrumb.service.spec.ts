@@ -68,11 +68,50 @@ describe('BreadcrumbService', () => {
 
     expect(service.showBreadcrumb()).toBe(true);
     const breadcrumbs = service.breadcrumbs();
-    expect(breadcrumbs).toHaveLength(3);
+    expect(breadcrumbs).toHaveLength(2);
 
-    expect(breadcrumbs[0]).toEqual({ name: 'Inicio', route: '/home' });
-    expect(breadcrumbs[1]).toEqual({ name: 'Territorios', route: '/territorios' });
-    expect(breadcrumbs[2]).toEqual({ name: 'Edit', route: '/territorios/edit' });
+    expect(breadcrumbs[0]).toEqual({ name: 'Territorios', route: '/territorios' });
+    expect(breadcrumbs[1]).toEqual({ name: 'Edit', route: '/territorios/edit' });
+  });
+
+  it('does not count a child page that only inherited its parent label as a new level', () => {
+    mockRouter.url = '/salidas/grupo/2';
+    mockRouter.routerState.snapshot.root = {
+      url: [],
+      data: {},
+      firstChild: {
+        url: [{ path: 'salidas' }],
+        data: { breadcrumb: 'Salidas' },
+        firstChild: {
+          url: [{ path: 'grupo' }, { path: '2' }],
+          data: { breadcrumb: 'Salidas' },
+          firstChild: null,
+        },
+      },
+    };
+
+    eventsSubject.next(new ActivationEnd({} as any));
+
+    expect(service.breadcrumbs()).toHaveLength(1);
+    expect(service.showBreadcrumb()).toBe(false);
+  });
+
+  it('should hide the trail on a top-level section', () => {
+    mockRouter.url = '/salidas';
+    mockRouter.routerState.snapshot.root = {
+      url: [],
+      data: {},
+      firstChild: {
+        url: [{ path: 'salidas' }],
+        data: { breadcrumb: 'Salidas' },
+        firstChild: null,
+      },
+    };
+
+    eventsSubject.next(new ActivationEnd({} as any));
+
+    expect(service.breadcrumbs()).toHaveLength(1);
+    expect(service.showBreadcrumb()).toBe(false);
   });
 
   it('should prevent duplicate breadcrumbs', () => {
@@ -95,7 +134,7 @@ describe('BreadcrumbService', () => {
     eventsSubject.next(new ActivationEnd({} as any));
 
     const breadcrumbs = service.breadcrumbs();
-    expect(breadcrumbs).toHaveLength(2); // Inicio and Territorios
-    expect(breadcrumbs[1]).toEqual({ name: 'Territorios', route: '/territorios' });
+    expect(breadcrumbs).toHaveLength(1); // the repeated entry is collapsed
+    expect(breadcrumbs[0]).toEqual({ name: 'Territorios', route: '/territorios' });
   });
 });

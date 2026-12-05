@@ -1,0 +1,193 @@
+{
+  "version": "6e8e57837b91",
+  "generatedAt": "2026-11-23T02:54:11.509Z",
+  "basemap": {
+    "source": "Protomaps/OpenStreetMap",
+    "build": "20261122",
+    "bbox": [-61.23484, -33.81175, -61.1904, -33.77158],
+    "maxzoom": 17
+  },
+  "attribution": "Map data © OpenStreetMap contributors (ODbL). Fonts: Noto Sans (OFL). Icons: Protomaps.",
+  "files": [
+    {
+      "path": "assets/offline/wheelwright/basemap.pmtiles",
+      "size": 476934,
+      "sha256": "c0376cebc58b72872d96c143b1e32d1ca7d531e64e2830114ec6efd3103e618e"
+    },
+    {
+      "path": "assets/offline/wheelwright/glyphs/Noto Sans Regular/0-255.pbf",
+      "size": 76044,
+      "sha256": "62c6d49b15fa836eb6aa45e259c7ca6762f44b011b09e47776efbe4a6db1b397"
+    },
+    {
+      "path": "assets/offline/wheelwright/glyphs/Noto Sans Medium/0-255.pbf",
+      "size": 77628,
+      "sha256": "ba2f0118dd024e3041b158e5f9eb49bc0a658019f53f458e9f5c0b8efcd79b91"
+    },
+    {
+      "path": "assets/offline/wheelwright/glyphs/Noto Sans Italic/0-255.pbf",
+      "size": 79344,
+      "sha256": "43edfca91c285ba1226f09d5e74d68e1473a088c517f02a5212ff6ccb10037dc"
+    },
+    {
+      "path": "assets/offline/wheelwright/sprites/light.json",
+      "size": 3579,
+      "sha256": "1fb5b123fbe35d2e1f6ac171513ce01df89e671273a417ee89c44886a4c132f0"
+    },
+    {
+      "path": "assets/offline/wheelwright/sprites/light@2x.json",
+      "size": 3579,
+      "sha256": "1fb5b123fbe35d2e1f6ac171513ce01df89e671273a417ee89c44886a4c132f0"
+    },
+    {
+      "path": "assets/offline/wheelwright/sprites/light.png",
+      "size": 28852,
+      "sha256": "23f6e9df27c2e9a14385763980a24e3608966bfc8192a106058bc2ca959ab563"
+    },
+    {
+      "path": "assets/offline/wheelwright/sprites/light@2x.png",
+      "size": 28852,
+      "sha256": "23f6e9df27c2e9a14385763980a24e3608966bfc8192a106058bc2ca959ab563"
+    },
+    {
+      "path": "assets/offline/wheelwright/sprites/dark.json",
+      "size": 3579,
+      "sha256": "1fb5b123fbe35d2e1f6ac171513ce01df89e671273a417ee89c44886a4c132f0"
+    },
+    {
+      "path": "assets/offline/wheelwright/sprites/dark@2x.json",
+      "size": 3579,
+      "sha256": "1fb5b123fbe35d2e1f6ac171513ce01df89e671273a417ee89c44886a4c132f0"
+    },
+    {
+      "path": "assets/offline/wheelwright/sprites/dark.png",
+      "size": 28407,
+      "sha256": "6e01b4e366d304f27bbd55390511a3d4e39aa1d03eb3e82f873f7ea32e74cbe4"
+    },
+    {
+      "path": "assets/offline/wheelwright/sprites/dark@2x.png",
+      "size": 28407,
+      "sha256": "6e01b4e366d304f27bbd55390511a3d4e39aa1d03eb3e82f873f7ea32e74cbe4"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-1.kml",
+      "size": 16155,
+      "sha256": "eb471dd21283bb18440a3ee1f0e78e9aaec76fcf3bca40076542285f31865c0a"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-10.kml",
+      "size": 12219,
+      "sha256": "06ccf33309727abe482a922aa985a0088de1c4cac5da65dd98ab1bd3a5f4fe1c"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-11.kml",
+      "size": 10973,
+      "sha256": "b6889efd23f59bb52d873808f3dee2b987de09e2a2cc996afde94d5c247ddced"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-12.kml",
+      "size": 10971,
+      "sha256": "5600efe7334c38a68c9ba1bc7767857d55fe130dbe6994c5acce8b27b9ba230f"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-13.kml",
+      "size": 9176,
+      "sha256": "50af7cb23519902fe5cc58b0d3915e495a828c17f2a5beb3d1885dd4a4fabb63"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-14.kml",
+      "size": 12384,
+      "sha256": "4a6aabbcaa6c1ceb96158d32fa3cc2da756f676fc4c5397cc91f054f8f4c9d65"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-15.kml",
+      "size": 10965,
+      "sha256": "8d37973944db0c0cd0ad196f7584003e5ff49cd73f99b962cd18278f3f6abd94"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-16.kml",
+      "size": 12854,
+      "sha256": "1f0028bd562f416aeed1a90bb1f54fa45b034b8716442e0c4d04948680f70292"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-17.kml",
+      "size": 14731,
+      "sha256": "f6298e8148d2e880a9d68dc5ed6e9f896c2f482005d55dea37726c8aa495dcc3"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-18.kml",
+      "size": 10967,
+      "sha256": "86c2723d434e211d65ca038754d06a7235d52a65e74dd4748341e87486081825"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-19.kml",
+      "size": 18671,
+      "sha256": "be22caba1c797a7e22aed0d3890f1aa3f535641d1fbad42fdacf8d7cfeb42499"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-2.kml",
+      "size": 12828,
+      "sha256": "fbc15eac27ea40e7704fad02c3eac95cb108bbd851d24adc0e12c8d7fc729ae7"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-20.kml",
+      "size": 14759,
+      "sha256": "e235486eb163129837a8a2ce5d06f33e046363cc6030e924a9de4c146284a672"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-21.kml",
+      "size": 10966,
+      "sha256": "8f32e4b2ca8f49e1595d921f82e89f099fdeb94dd9f5639b0bd8d7d64d587ec2"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-22.kml",
+      "size": 14262,
+      "sha256": "3cd168c37b8e2ad76fdd9b5e5ac07224986f30680a44e434fd4df2ccf6a6334a"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-23.kml",
+      "size": 5421,
+      "sha256": "804b4ab407dd1ee19a5ad516d84c76cadeae5d2676963bc3ea7f5942e4fc1a2d"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-3.kml",
+      "size": 12871,
+      "sha256": "17c12a669126e74438d7ea84a2064e030c57bf4913380e802456e9d88bb181c2"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-4.kml",
+      "size": 14602,
+      "sha256": "94e23ac8d15b2e6d79f72c2fdec4becee78e19b6c9f886f06a96a2ead04cd07f"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-5.kml",
+      "size": 16714,
+      "sha256": "dc404478a07ba6c6403aee3154e0aa7ffdbd49fadfdd589313535da5d8d8d768"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-6.kml",
+      "size": 12931,
+      "sha256": "e414392d633d76bf4df8b6905e99b7173b277f628b2c2d2c56d67853a2c7a0c5"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-7.kml",
+      "size": 12842,
+      "sha256": "a2321a53c6951d3b4b837c5dbb2307839959649b380311dce41538ae668687e3"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-8.kml",
+      "size": 12882,
+      "sha256": "a6f3db5894ae30037dc0d70e38a4866885193e6feaee809056a0a51ee6e6b45a"
+    },
+    {
+      "path": "assets/maps/wheelwright/TerritorioW-9.kml",
+      "size": 10971,
+      "sha256": "8ca576411051205260e58d94ad7571aae99594e639fc80b35ff562ffe0a1fe6b"
+    },
+    {
+      "path": "assets/maps/wheelwright/Wheelwright.kml",
+      "size": 68626,
+      "sha256": "8621efdb5a9dcfc686b6f55b626480b99ee90cee83781429416e8597a96e06d8"
+    }
+  ]
+}

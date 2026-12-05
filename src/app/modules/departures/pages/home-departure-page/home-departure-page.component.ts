@@ -12,8 +12,10 @@ import {
 import { NgClass } from '@angular/common';
 import { TerritoryDataService } from '@core/services/territory-data.service';
 import { DeparturesStoreService } from '@core/services/departures-store.service';
-import { Router, RouterLink } from '@angular/router';
-import { CardXlComponent } from '../../../../shared/components/card-xl/card-xl.component';
+import { ActivatedRoute, Router } from '@angular/router';
+import { LastGroupService } from '../../services/last-group.service';
+import { GroupOption, groupOptions } from '../../utils/group-options';
+import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 
 import { Departure, WeeklyDeparture, DepartureData } from '@core/models/Departures';
 import { DeparturePdfService, PrintMode } from '@core/services/departure-pdf.service';
@@ -25,53 +27,21 @@ import { forkJoin, take } from 'rxjs';
   templateUrl: './home-departure-page.component.html',
   styleUrls: ['./home-departure-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardXlComponent, RouterLink, NgClass],
+  imports: [NgClass, IconComponent],
 })
 export class HomeDeparturePageComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly territoryDataService = inject(TerritoryDataService);
   private readonly departuresStore = inject(DeparturesStoreService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly lastGroup = inject(LastGroupService);
   private readonly pdfService = inject(DeparturePdfService);
-
-  isAdmin: boolean = false;
 
   groups = this.departuresStore.groups;
   weeklyHistory = this.departuresStore.weeklyHistory;
 
-  groupKeys = computed(() => {
-    const groupData = this.groups();
-    const keys: { name: string; src: string; link: string; number: number }[] = [];
-
-    if (groupData === undefined) return keys;
-
-    if (groupData && groupData.length > 0) {
-      const sortedGroups = [...groupData].sort((a, b) => {
-        const numA = Number.parseInt(a.id.replace('Grupo ', '')) || 0;
-        const numB = Number.parseInt(b.id.replace('Grupo ', '')) || 0;
-        return numA - numB;
-      });
-
-      sortedGroups.forEach((group) => {
-        const groupNum = Number.parseInt(group.id.replace('Grupo ', '')) || 0;
-        keys.push({
-          name: sortedGroups.length === 1 ? 'Salidas generales' : group.id,
-          src: '../../../assets/img/group.png',
-          link: sortedGroups.length === 1 ? 'grupo/0' : `grupo/${groupNum}`,
-          number: sortedGroups.length === 1 ? 0 : groupNum,
-        });
-      });
-    } else {
-      keys.push({
-        name: 'Salidas generales',
-        src: '../../../assets/img/group.png',
-        link: `grupo/0`,
-        number: 0,
-      });
-    }
-
-    return keys;
-  });
+  groupKeys = computed(() => groupOptions(this.groups()));
 
   // Print state
   showPrintModal = signal(false);
@@ -155,12 +125,12 @@ export class HomeDeparturePageComponent {
     const weekId = this.selectedPrintWeekId();
     const currentWeek = getWeekId(new Date());
     if (weekId === currentWeek) {
-      return 'bg-blue-900/60 text-blue-300 border border-blue-700/50';
+      return 'bg-primary/15 text-primary';
     }
     if (weekId > currentWeek) {
-      return 'bg-emerald-900/60 text-emerald-300 border border-emerald-700/50';
+      return 'bg-success/15 text-success';
     }
-    return 'bg-slate-700/80 text-slate-300 border border-slate-600';
+    return 'bg-surface-3 text-content-muted';
   });
 
   isCustomWeekSelected = computed(() => {
@@ -172,21 +142,33 @@ export class HomeDeparturePageComponent {
     return !inFuture && !inPast;
   });
 
+  /** Came from "Imprimir salidas": only the print dialog is shown, then back to the departures. */
+  private readonly printOnly = this.route.snapshot.queryParamMap.has('imprimir');
+
   constructor() {
     this.departuresStore.connect();
-    this.isAdmin = !!localStorage.getItem('tokenAdmin');
+    if (this.printOnly) this.openPrintModal();
 
     effect(() => {
-      const keys = this.groupKeys();
-      if (keys.length === 1 && !this.isAdmin && !sessionStorage.getItem('redirectedToGroup0')) {
-        sessionStorage.setItem('redirectedToGroup0', 'true');
-        const targetLink = keys[0].link;
-        untracked(() => {
-          setTimeout(() => {
-            void this.router.navigate(['/salidas/' + targetLink]);
-          });
-        });
-      }
+      const targetLink = this.groupToOpen(this.groupKeys());
+      if (targetLink && !this.printOnly) untracked(() => this.openGroup(targetLink));
+    });
+  }
+
+  /**
+   * Salidas never asks for the group: it opens on the one last looked at on this phone,
+   * or the first one. The group buttons on that page switch it.
+   */
+  private groupToOpen(keys: GroupOption[]): string | null {
+    if (keys.length === 0) return null;
+    const remembered = this.lastGroup.get();
+    return (keys.find((key) => String(key.number) === remembered) ?? keys[0]).link;
+  }
+
+  private openGroup(link: string): void {
+    setTimeout(() => {
+      // replaceUrl: going "back" must not land here and bounce forward again.
+      void this.router.navigate(['/salidas/' + link], { replaceUrl: true });
     });
   }
 
@@ -202,6 +184,9 @@ export class HomeDeparturePageComponent {
 
   closePrintModal(): void {
     this.showPrintModal.set(false);
+    if (!this.printOnly) return;
+    const targetLink = this.groupToOpen(this.groupKeys());
+    if (targetLink) this.openGroup(targetLink);
   }
 
   navigatePrintWeek(direction: number): void {
@@ -292,8 +277,8 @@ export class HomeDeparturePageComponent {
                 this.pdfGenerated.set(true);
 
                 setTimeout(() => {
-                  this.showPrintModal.set(false);
                   this.pdfGenerated.set(false);
+                  this.closePrintModal();
                 }, 3000);
               } catch (error) {
                 console.error('Error generating PDF:', error);

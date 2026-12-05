@@ -115,6 +115,12 @@ const buildResetCard = (card: Partial<Card>): Partial<Card> & { isReset: boolean
   applesData: (card.applesData ?? []).map((a: CardApplesData) => ({ ...a, checked: false })),
 });
 
+/** The urban territories carry the congregation's name, as in the list of localities. */
+function localityTitle(breadcrumb: unknown): string {
+  const name = typeof breadcrumb === 'string' ? breadcrumb : '';
+  return name === 'Urbano' ? environment.congregationName : name;
+}
+
 @Component({
   selector: 'app-territory-assignment',
   templateUrl: './territory-assignment.component.html',
@@ -133,6 +139,8 @@ export class TerritoryAssignmentComponent implements OnInit {
   private readonly storageService = inject(StorageService);
 
   territoryPath = signal<string>('');
+  /** "Wheelwright", "Rural"…: the title of the page. */
+  readonly localityName: string = localityTitle(this.rutaActiva.snapshot.data?.['breadcrumb']);
   territoriesNumber = signal<TerritoryNumberData[]>([]);
   dataListFull = signal<Card[][]>([]);
   filterDataListFull = signal<Card[][]>([]);

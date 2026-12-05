@@ -6,6 +6,7 @@ import { CartDataService } from '@core/services/cart-data.service';
 import { SpinnerService } from '@core/services/spinner.service';
 import { CartAssignmentCardsComponent } from '../../../../shared/components/cart-assignment-cards/cart-assignment-cards.component';
 import { RouterLink } from '@angular/router';
+import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 import { map, finalize } from 'rxjs/operators';
 
 @Component({
@@ -13,7 +14,7 @@ import { map, finalize } from 'rxjs/operators';
   templateUrl: './cart-page.component.html',
   styleUrls: ['./cart-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CartAssignmentCardsComponent, RouterLink],
+  imports: [CartAssignmentCardsComponent, RouterLink, IconComponent],
 })
 export class CartPageComponent {
   private readonly cartDataService = inject(CartDataService);
@@ -23,13 +24,7 @@ export class CartPageComponent {
 
   cartData = toSignal(
     this.cartDataService.getCartAssignment().pipe(
-      map((cartArray: CartDataArray) => {
-        return cartArray.cart.sort((a, b) => {
-          const dateA = new Date(a.date);
-          const dateB = new Date(b.date);
-          return dateA.getTime() - dateB.getTime();
-        });
-      }),
+      map((cartArray: CartDataArray) => cartArray.cart),
       finalize(() => this.spinner.cerrarSpinner()),
     ),
     { initialValue: [] as CartData[] },

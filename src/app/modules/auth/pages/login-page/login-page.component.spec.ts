@@ -84,7 +84,7 @@ describe('LoginPageComponent', () => {
     expect(mockRouter.navigate).not.toHaveBeenCalled();
   });
 
-  it('should navigate to home on successful login', () => {
+  it('should navigate to Salidas on successful login', () => {
     const mockUser: User = { user: 'admin', rol: 'admin', uid: '1', nombre: 'Admin', clave: '123' };
     mockAuthService.login.mockReturnValue(of([mockUser]));
 
@@ -92,7 +92,7 @@ describe('LoginPageComponent', () => {
     component.loginWithUser();
 
     expect(mockAuthService.login).toHaveBeenCalledWith('admin', '123');
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['home']);
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['salidas']);
     expect(mockSpinnerService.cerrarSpinner).toHaveBeenCalled();
   });
 
@@ -105,12 +105,36 @@ describe('LoginPageComponent', () => {
     expect(component.drivers()).toEqual([driver]);
   });
 
-  it('should login as driver and navigate to home', () => {
+  it('should login as driver and navigate to Salidas', () => {
     const driver: User = { user: 'd', rol: 'conductor', uid: '2', nombre: 'Driver', clave: '' };
 
     component.loginAsDriver(driver);
 
     expect(mockAuthService.loginAsDriver).toHaveBeenCalledWith(driver);
-    expect(mockRouter.navigate).toHaveBeenCalledWith(['home']);
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['salidas']);
+  });
+
+  describe('password field', () => {
+    const field = (): HTMLInputElement =>
+      (fixture.nativeElement as HTMLElement).querySelector('#password-input') as HTMLInputElement;
+
+    it('is a real password field, so password managers work and nothing is shown by default', () => {
+      expect(field().type).toBe('password');
+      expect(field().getAttribute('autocomplete')).toBe('current-password');
+    });
+
+    it('can be shown and hidden again', () => {
+      component.togglePasswordVisibility();
+      fixture.detectChanges();
+      expect(field().type).toBe('text');
+
+      component.togglePasswordVisibility();
+      fixture.detectChanges();
+      expect(field().type).toBe('password');
+    });
+
+    it('does not rely on the old text-security trick', () => {
+      expect(field().getAttribute('style') ?? '').not.toContain('text-security');
+    });
   });
 });

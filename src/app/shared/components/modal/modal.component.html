@@ -1,23 +1,29 @@
 @if (isOpen()) {
   <!-- Backdrop -->
-  <div class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[1050] transition-opacity duration-300" (click)="hideModal()"></div>
+  <button
+    type="button"
+    tabindex="-1"
+    aria-label="Cerrar"
+    class="fixed inset-0 w-full h-full cursor-default border-0 p-0 bg-black/60 backdrop-blur-sm z-[1050] transition-opacity duration-300"
+    (click)="hideModal()"
+  ></button>
   
   <!-- Modal Dialog -->
   <div class="fixed inset-0 z-[1055] overflow-y-auto outline-none flex items-center justify-center p-4 pointer-events-none">
     <div class="relative w-full max-w-md pointer-events-auto transform transition-all duration-300 scale-100 opacity-100">
-      <div class="relative bg-slate-900 border border-emerald-500/30 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="relative bg-surface-2 border border-success/40 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
         
         <!-- Header -->
-        <div class="flex items-center justify-between px-6 py-4 bg-emerald-600 border-b border-emerald-500">
+        <div class="flex items-center justify-between px-6 py-4 bg-success border-b border-success">
           <div class="flex items-center gap-3">
-            <div class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+            <div class="w-8 h-8 bg-black/10 rounded-full flex items-center justify-center text-success-on">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h3 class="text-xl font-bold text-white m-0">Enviado con éxito</h3>
+            <h3 class="text-xl font-bold text-success-on m-0">{{ pendingSync() ? 'Guardada en el teléfono' : 'Enviado con éxito' }}</h3>
           </div>
-          <button type="button" class="text-emerald-100 hover:text-white transition-colors" (click)="hideModal()">
+          <button type="button" class="flex items-center justify-center w-11 h-11 -mr-2 rounded-xl border-0 bg-transparent text-success-on hover:bg-black/10 transition-colors cursor-pointer" aria-label="Cerrar" (click)="hideModal()">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -25,7 +31,7 @@
         </div>
         
         <!-- Body -->
-        <div class="p-6 bg-emerald-950/20 text-center relative overflow-hidden">
+        <div class="p-6 bg-success/15 text-center relative overflow-hidden">
           @switch (currentAnimation()) {
             @case ('levelup') {
               <div class="star-container">
@@ -35,37 +41,43 @@
                 <div class="star-particle"></div>
                 <div class="star-particle"></div>
               </div>
-              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/10 mb-4 relative z-10">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success/15 mb-4 relative z-10">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
                 </svg>
               </div>
             }
             @case ('check') {
-              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/10 mb-4 relative z-10">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success/15 mb-4 relative z-10">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path class="animate-draw-check" stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
                 </svg>
               </div>
             }
             @default {
-              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-500/10 mb-4 relative z-10">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success/15 mb-4 relative z-10">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
                 </svg>
               </div>
             }
           }
           
-          <p class="text-lg text-emerald-400 font-medium mb-0 relative z-10">{{ currentMessage() }}</p>
-          <p class="text-slate-400 text-sm mt-2 relative z-10">La tarjeta fue enviada al siervo de territorios correctamente.</p>
+          <p class="text-lg text-success font-medium mb-0 relative z-10">{{ currentMessage() }}</p>
+          @if (pendingSync()) {
+            <p class="text-content text-base mt-3 relative z-10 font-medium" role="status">
+              No hay internet ahora. La tarjeta quedó guardada en el teléfono y se va a enviar sola cuando vuelvas a tener conexión.
+            </p>
+          } @else {
+            <p class="text-content-muted text-sm mt-2 relative z-10">La tarjeta fue enviada al siervo de territorios correctamente.</p>
+          }
         </div>
         
         <!-- Footer -->
-        <div class="px-6 py-4 bg-slate-900 border-t border-slate-800 flex justify-end">
+        <div class="px-6 py-4 bg-surface-2 border-t border-outline/40 flex justify-end">
           <button 
             type="button" 
-            class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold py-2.5 px-6 rounded-xl transition-all active:scale-95" 
+            class="min-h-12 bg-surface-3 hover:brightness-110 text-content border border-outline/40 font-bold px-6 rounded-xl transition-all active:scale-95 cursor-pointer" 
             (click)="hideModal()"
           >
             Finalizar

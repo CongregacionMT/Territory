@@ -1,68 +1,59 @@
-<div class="container mx-auto px-4 py-6 sm:py-8 max-w-7xl">
-  
-  <div class="flex flex-col items-center mb-8 sm:mb-10 mt-2">
-    <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white tracking-tight m-0 leading-tight text-center">Lista de Grupos</h1>
-    <p class="text-cyan-100 mt-2 sm:mt-3 text-base sm:text-lg text-center max-w-2xl px-2">Distribución actual de publicadores por grupo.</p>
-  </div>
+<div class="container mx-auto px-4 py-6 max-w-7xl">
 
-  <div class="flex flex-wrap justify-center gap-6">
+  <header class="flex flex-col items-center gap-2 mb-8 text-center">
+    <h1 class="m-0 text-3xl md:text-4xl font-bold tracking-tight leading-tight text-content">Lista de grupos</h1>
+    <p class="m-0 max-w-2xl text-base md:text-lg text-content-muted">Distribución actual de publicadores por grupo.</p>
+  </header>
+
+  <div class="flex flex-wrap justify-center gap-5">
     @for (group of groupList(); track group) {
-      <div class="w-full sm:w-[360px] md:w-[380px] max-w-md bg-slate-900 rounded-2xl shadow-lg border border-slate-700 overflow-hidden flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
-        
+      <section class="w-full sm:w-[360px] md:w-[380px] max-w-md rounded-2xl bg-surface-2 border border-outline/30 overflow-hidden flex flex-col">
+
         <!-- Header -->
-        <div class="bg-slate-800/80 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-700 flex items-center justify-between gap-3">
-           <div class="flex items-center gap-3 min-w-0">
-             <div class="w-10 h-10 rounded-xl bg-slate-700 border border-slate-600 text-sky-400 flex items-center justify-center font-bold shadow-sm shrink-0">
-               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-             </div>
-             <h3 class="m-0 font-extrabold text-base sm:text-lg text-white truncate">{{ group.id }}</h3>
-           </div>
-           
-           <span class="bg-slate-800 border border-slate-600 text-slate-300 font-bold px-2.5 py-1 rounded-lg text-xs sm:text-sm shadow-sm shrink-0 whitespace-nowrap">
-             Publicadores: {{ group.publishers?.length || 0 }}
-           </span>
-        </div>
-        
-        <!-- List -->
-        <div class="flex-1 p-0 bg-slate-900">
-          <ul class="m-0 p-0 list-none divide-y divide-slate-800">
-            @for (publisher of group.publishers; track publisher) {
-              <li class="px-4 sm:px-5 py-3 transition-colors hover:bg-slate-800 flex items-center justify-between gap-3 group cursor-default">
-                
-                <span class="font-semibold text-slate-300 group-hover:text-sky-400 transition-colors text-sm sm:text-base break-words min-w-0">
-                  {{ publisher.name }}
-                </span>
-                
-                @if (publisher.assignment === 'Superintendente') {
-                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[0.65rem] font-extrabold bg-emerald-900/50 text-emerald-300 uppercase tracking-wider border border-emerald-700/50 shrink-0">
-                    Superintendente
-                  </span>
-                }
-                @if (publisher.assignment === 'Auxiliar') {
-                  <span class="inline-flex items-center px-2 py-0.5 rounded text-[0.65rem] font-extrabold bg-blue-900/50 text-blue-300 uppercase tracking-wider border border-blue-700/50 shrink-0">
-                    Auxiliar
-                  </span>
-                }
-              </li>
-            }
-            
-            @if (!group.publishers || group.publishers.length === 0) {
-              <li class="px-5 py-8 text-center text-slate-500 text-sm flex flex-col items-center gap-2">
-                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="opacity-50"><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line><path d="M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0z"></path></svg>
-                 Sin publicadores
-              </li>
-            }
-          </ul>
+        <div class="flex items-center justify-between gap-3 px-4 py-3.5 bg-surface-3/60 border-b border-outline/30">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="flex items-center justify-center w-10 h-10 shrink-0 rounded-xl bg-primary/15 text-primary">
+              <app-icon name="users" />
+            </span>
+            <h2 class="m-0 text-lg font-bold text-content truncate">{{ group.id }}</h2>
+          </div>
+
+          <span class="inline-flex items-center h-7 px-2.5 rounded-full bg-surface-3 text-content text-[13px] font-medium whitespace-nowrap">
+            {{ group.publishers?.length || 0 }} publicadores
+          </span>
         </div>
 
-      </div>
+        <!-- List -->
+        <ul class="m-0 p-0 list-none divide-y divide-outline/30">
+          @for (publisher of group.publishers; track publisher) {
+            <li class="flex items-center justify-between gap-3 px-4 py-3">
+              <span class="min-w-0 break-words text-base font-medium text-content">{{ publisher.name }}</span>
+
+              @if (publisher.assignment === 'Superintendente') {
+                <span class="inline-flex items-center h-6 px-2 rounded-full bg-success/15 text-success text-xs font-medium shrink-0">
+                  Superintendente
+                </span>
+              }
+              @if (publisher.assignment === 'Auxiliar') {
+                <span class="inline-flex items-center h-6 px-2 rounded-full bg-primary/15 text-primary text-xs font-medium shrink-0">
+                  Auxiliar
+                </span>
+              }
+            </li>
+          }
+
+          @if (!group.publishers || group.publishers.length === 0) {
+            <li class="px-5 py-8 text-center text-content-muted text-sm">Sin publicadores</li>
+          }
+        </ul>
+      </section>
     }
 
     @if (groupList().length === 0) {
-      <div class="w-full py-16 px-4 flex flex-col items-center justify-center text-center bg-white/10 backdrop-blur-md rounded-3xl border border-white/20 max-w-lg mx-auto">
-        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-white/60 mb-4"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-        <h3 class="text-xl sm:text-2xl font-bold text-white mb-2">No hay grupos disponibles</h3>
-        <p class="text-sky-100 text-sm sm:text-base">Actualmente no hay grupos registrados en el sistema.</p>
+      <div class="w-full max-w-lg mx-auto py-14 px-6 flex flex-col items-center gap-2 text-center rounded-3xl bg-surface-2 border border-outline/30">
+        <app-icon name="users" class="text-content-muted !w-12 !h-12" />
+        <h2 class="m-0 text-2xl font-bold text-content">No hay grupos disponibles</h2>
+        <p class="m-0 text-content-muted">Actualmente no hay grupos registrados en el sistema.</p>
       </div>
     }
   </div>

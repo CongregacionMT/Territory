@@ -7,10 +7,11 @@ import {
   signal,
   viewChild,
   computed,
+  effect,
   ChangeDetectionStrategy,
   DestroyRef,
 } from '@angular/core';
-import { TitleCasePipe, NgClass } from '@angular/common';
+import { Location, TitleCasePipe, NgClass } from '@angular/common';
 import {
   FormBuilder,
   FormGroup,
@@ -22,7 +23,7 @@ import {
   ValidationErrors,
 } from '@angular/forms';
 import { Timestamp } from '@angular/fire/firestore';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CardService } from '@core/services/card.service';
 import { TerritoryDataService } from '@core/services/territory-data.service';
 import { Subscription } from 'rxjs';
@@ -38,6 +39,17 @@ import { Card, CardApplesData } from '@core/models/Card';
 import { User } from '@core/models/User';
 
 import { TerritoryMapComponent } from '../../components/territory-map/territory-map.component';
+import { MapViewComponent } from '../../components/map-view/map-view.component';
+import { PendingReceiptsService } from '@core/services/pending-receipts.service';
+import { MapPreference, MapPreferenceService } from '@core/services/map-preference.service';
+import { OfflinePackService } from '@core/services/offline-pack.service';
+import { settlesWithin } from '@shared/utils/settles-within';
+import { todayIsoDate } from '@shared/utils/day-card.utils';
+import { mapConfig } from '@core/config/maps.config';
+import { IconComponent } from '../../../../shared/ui/icon/icon.component';
+
+/** How long to wait for the server before treating the card as "saved, sending later". */
+const SERVER_WAIT_MS = 5000;
 
 @Component({
   selector: 'app-card-territory',
@@ -51,24 +63,42 @@ import { TerritoryMapComponent } from '../../components/territory-map/territory-
     NgClass,
     TitleCasePipe,
     TerritoryMapComponent,
-    RouterLink,
+    MapViewComponent,
+    IconComponent,
   ],
 })
 export class CardTerritoryComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly location = inject(Location);
   public readonly cardService = inject(CardService);
   private readonly territorieDataService = inject(TerritoryDataService);
   private readonly spinner = inject(SpinnerService);
   public readonly networkService = inject(NetworkService);
   private readonly campaignService = inject(CampaignService);
   public readonly authService = inject(AuthService);
+  private readonly pendingReceipts = inject(PendingReceiptsService);
+  protected readonly mapPreference = inject(MapPreferenceService);
+  private readonly offlinePack = inject(OfflinePackService);
   private readonly destroyRef = inject(DestroyRef);
 
   modalComponent = viewChild.required(ModalComponent);
 
   path = signal<string>('');
+  /** Territory KML, when this congregation has one: the map then works offline. */
+  readonly kmlUrl = computed(() => mapConfig?.maps?.[this.path()]?.kmlUrl ?? null);
+  /** The saved-on-phone map is only an option when this territory has a KML. */
+  readonly offlineMapKml = computed(() => {
+    const kml = this.kmlUrl();
+    if (!kml) return null;
+    return this.mapPreference.resolve(this.networkService.isOnline()) === 'offline' ? kml : null;
+  });
+  protected readonly mapOptions: { value: MapPreference; label: string }[] = [
+    { value: 'auto', label: 'Automático' },
+    { value: 'google', label: 'Google' },
+    { value: 'offline', label: 'Guardado' },
+  ];
   card = signal<Card>({
     applesData: [],
     comments: '',
@@ -116,7 +146,12 @@ export class CardTerritoryComponent implements OnInit, OnDestroy {
   });
   isRevisionMode = signal<boolean>(false);
 
-  constructor() {}
+  constructor() {
+    // Whichever map is shown, keep the maps on the phone so they are there when internet is not.
+    effect(() => {
+      if (this.kmlUrl()) this.offlinePack.ensureDownloaded();
+    });
+  }
 
   ngOnInit(): void {
     this.spinner.cargarSpinner();
@@ -184,9 +219,7 @@ export class CardTerritoryComponent implements OnInit, OnDestroy {
               }
             });
 
-            if (this.countTrueApples() !== 0) {
-              form.patchValue({ start: this.card().start });
-            }
+            this.applyStartDate(this.countTrueApples() !== 0);
 
             this.countTrueApples.set(0);
             this.applyDriverDefaultIfNeeded();
@@ -212,6 +245,16 @@ export class CardTerritoryComponent implements OnInit, OnDestroy {
     }
 
     this.loadDriversOptions();
+  }
+
+  /**
+   * A card with blocks already done keeps its start date. A new one proposes today,
+   * without overwriting a date the person already chose.
+   */
+  private applyStartDate(inProgress: boolean): void {
+    const form = this.formCard();
+    if (inProgress) form.patchValue({ start: this.card().start });
+    else if (!form.get('start')?.value) form.patchValue({ start: todayIsoDate() });
   }
 
   private createFormCard(): FormGroup {
@@ -243,6 +286,14 @@ export class CardTerritoryComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** A block tapped on the map toggles like its checkbox. */
+  onMapAppleToggle(name: string): void {
+    const target = name.trim().toLowerCase();
+    const apple = this.card().applesData?.find((a) => a.name?.trim().toLowerCase() === target);
+    if (!apple) return;
+    this.onAppleToggle(apple, { target: { checked: !apple.checked } } as unknown as Event);
+  }
+
   onAppleToggle(apple: CardApplesData, event: Event): void {
     const input = event.target as HTMLInputElement;
     apple.checked = input.checked;
@@ -261,10 +312,10 @@ export class CardTerritoryComponent implements OnInit, OnDestroy {
     return this.formCard().get('start');
   }
 
-  openModal(): void {
+  openModal(pendingSync = false): void {
     const modal = this.modalComponent();
     if (modal) {
-      modal.openModal();
+      modal.openModal(pendingSync);
     }
   }
 
@@ -302,78 +353,83 @@ export class CardTerritoryComponent implements OnInit, OnDestroy {
   }
 
   async submitForm(): Promise<void> {
-    const form = this.formCard();
+    if (!this.validateForm()) return;
 
-    if (form.controls?.['driver'].invalid) {
-      this.driverError.set(true);
-      return;
-    }
-    if (form.controls?.['start'].invalid) {
-      this.startError.set(true);
-      return;
-    }
-    if (form.controls?.['end'].value === '') {
-      this.countFalseApples.set(0);
-      const apples = (form.getRawValue() as { applesData?: CardApplesData[] }).applesData || [];
-      apples.forEach((apple: CardApplesData) => {
-        if (apple.checked === false) {
-          this.countFalseApples.update((count) => count + 1);
-        }
-      });
-      if (this.countFalseApples() === 0) {
-        this.endError.set(true);
-        return;
-      }
-      this.countFalseApples.set(0);
-    }
-
-    this.driverError.set(false);
-    this.startError.set(false);
-    this.endError.set(false);
     this.spinner.cargarSpinner();
     this.fillCard();
 
-    const currentCard = this.card();
+    if (this.card().revision === true) await this.submitRevision();
+    else await this.submitNewCard();
+  }
 
-    if (currentCard.revision === true) {
-      await this.territorieDataService
-        .postCardTerritorie(currentCard, currentCard.link ?? '')
-        ?.then(() => {
-          console.log('todo bien');
-        });
-      await this.territorieDataService.putCardTerritorie(currentCard);
-      const rawCampaign: unknown = this.campaignService.getCachedCampaign();
-      if (
-        rawCampaign &&
-        typeof rawCampaign === 'object' &&
-        'id' in rawCampaign &&
-        typeof (rawCampaign as { id: string }).id === 'string'
-      ) {
-        await this.campaignService.updateCampaignStats(
-          (rawCampaign as { id: string }).id,
-          currentCard,
-        );
-      }
-      await this.router.navigate(['/registro-territorios']);
-      this.spinner.cerrarSpinner();
-    } else {
-      const updatedCard = {
-        ...currentCard,
-        creation: Timestamp.now(),
-      };
-      this.card.set(updatedCard);
-
-      await this.territorieDataService.sendRevisionCardTerritorie(updatedCard);
-
-      const wId = this.weekId();
-      const dId = this.departureId();
-      if (wId && dId) {
-        await this.territorieDataService.markDepartureAsReceived(wId, dId);
-      }
-
-      this.spinner.cerrarSpinner();
-      this.openModal();
+  /** Shows the field errors and tells whether the card can be sent. */
+  private validateForm(): boolean {
+    const form = this.formCard();
+    if (form.controls?.['driver'].invalid) {
+      this.driverError.set(true);
+      return false;
     }
+    if (form.controls?.['start'].invalid) {
+      this.startError.set(true);
+      return false;
+    }
+    // Without an end date, the card can only be sent while some block is still pending.
+    if (form.controls?.['end'].value === '') {
+      const apples = (form.getRawValue() as { applesData?: CardApplesData[] }).applesData || [];
+      const pending = apples.filter((apple) => apple.checked === false).length;
+      this.countFalseApples.set(0);
+      if (pending === 0) {
+        this.endError.set(true);
+        return false;
+      }
+    }
+    this.driverError.set(false);
+    this.startError.set(false);
+    this.endError.set(false);
+    return true;
+  }
+
+  /** An admin approving a card sent for review. */
+  private async submitRevision(): Promise<void> {
+    const currentCard = this.card();
+    await this.territorieDataService.postCardTerritorie(currentCard, currentCard.link ?? '');
+    await this.territorieDataService.putCardTerritorie(currentCard);
+    const rawCampaign: unknown = this.campaignService.getCachedCampaign();
+    if (
+      rawCampaign &&
+      typeof rawCampaign === 'object' &&
+      'id' in rawCampaign &&
+      typeof (rawCampaign as { id: string }).id === 'string'
+    ) {
+      await this.campaignService.updateCampaignStats(
+        (rawCampaign as { id: string }).id,
+        currentCard,
+      );
+    }
+    await this.router.navigate(['/registro-territorios']);
+    this.spinner.cerrarSpinner();
+  }
+
+  /** A driver sending a card. Works without internet: it is uploaded when there is connection. */
+  private async submitNewCard(): Promise<void> {
+    const updatedCard = { ...this.card(), creation: Timestamp.now() };
+    this.card.set(updatedCard);
+
+    // Firestore keeps the card on the device and uploads it by itself when there is internet,
+    // so the person never waits for the server: at most a few seconds when online.
+    const sent = this.territorieDataService.sendRevisionCardTerritorie(updatedCard);
+    sent.catch((error: unknown) => console.error('[CardTerritory] Card upload failed:', error));
+    const delivered = navigator.onLine && (await settlesWithin(sent, SERVER_WAIT_MS));
+
+    const wId = this.weekId();
+    const dId = this.departureId();
+    if (wId && dId) {
+      if (delivered) await this.territorieDataService.markDepartureAsReceived(wId, dId);
+      else this.pendingReceipts.add({ weekId: wId, departureId: dId });
+    }
+
+    this.spinner.cerrarSpinner();
+    this.openModal(!delivered);
   }
 
   isConductorMode(): boolean {
@@ -408,6 +464,18 @@ export class CardTerritoryComponent implements OnInit, OnDestroy {
 
     form.patchValue({ driver: ownName });
     form.get('driver')?.disable();
+  }
+
+  /**
+   * Leaves without saving, back to where the person came from (a departure, the list of territories…).
+   * Opened from an outside link there is no history, so go to the list instead.
+   */
+  goBack(): void {
+    if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
+      this.location.back();
+    } else {
+      void this.router.navigate(['/territorios']);
+    }
   }
 
   ngOnDestroy(): void {

@@ -1,42 +1,81 @@
-<div class="container mx-auto px-4 py-8 max-w-6xl text-slate-200">
-  <div class="max-w-4xl mx-auto">
+<div class="container mx-auto px-4 py-6 max-w-3xl flex flex-col gap-5">
 
-    <h1 class="text-2xl font-extrabold text-white text-center mb-4">Seleccioná una localidad</h1>
+  <h1 class="m-0 text-3xl md:text-4xl font-bold tracking-tight text-center text-content">Territorios</h1>
 
-    <!-- Botones de localidades -->
-    <div class="flex flex-wrap justify-center gap-4 mb-6">
-      @for (terr of territorioMaps(); track terr) {
-        <app-card-xl
-          mapSRC="{{ terr.src }}"
-          mapName="{{ terr.name }}"
-          [routerLink]="terr.link"
-        ></app-card-xl>
-      }
-    </div>
+  <app-my-next-departure />
 
-    <hr class="mb-6"/>
-
-    <!-- Territorios agrupados por localidad -->
-    @if (isAdmin() || isDriver()) {
-      @for (locality of localitiesWithTerritories(); track locality.key) {
-        <div class="mb-6">
-          <h2 class="text-2xl font-bold text-white text-center mb-6">
-            Territorios de {{ locality.name }} por Número
-          </h2>
-
-          <div class="flex flex-wrap justify-center gap-3">
-            @for (item of locality.territories; track item) {
-              <app-card-s
-                [terrNumber]="item"
-                [routerLink]="item.collection"
-                (click)="this.cardService.rollbackCard()"
-              >
-              </app-card-s>
-            }
-          </div>
-        </div>
-      }
+  <!-- Numbered territories: drivers and admins only -->
+  @if (isAdmin() || isDriver()) {
+    @if (localitiesWithTerritories().length > 1) {
+      <div class="flex p-1 gap-1 rounded-2xl bg-surface-3" role="tablist" aria-label="Localidad">
+        @for (locality of localitiesWithTerritories(); track locality.key) {
+          <button
+            type="button"
+            role="tab"
+            class="flex-1 min-h-10 px-2 rounded-xl border-0 text-[15px] font-medium cursor-pointer"
+            [class]="selectedLocality()?.key === locality.key ? 'bg-surface-2 text-content shadow-sm' : 'bg-transparent text-content-muted'"
+            [attr.aria-selected]="selectedLocality()?.key === locality.key"
+            (click)="selectLocality(locality.key)"
+          >
+            {{ locality.name }}
+          </button>
+        }
+      </div>
     }
 
-  </div>
+    @if (selectedLocality(); as locality) {
+      <label class="flex items-center gap-2.5 min-h-12 px-3.5 rounded-xl border border-outline bg-surface-2 text-content-muted">
+        <app-icon name="search" small />
+        <input
+          type="search"
+          inputmode="numeric"
+          class="flex-1 min-w-0 border-0 outline-none bg-transparent text-content text-base"
+          placeholder="Buscar número"
+          aria-label="Buscar número de territorio"
+          [value]="query()"
+          (input)="onSearch($event)"
+        />
+      </label>
+
+      <section [attr.aria-label]="'Territorios de ' + locality.name">
+        @if (visibleTerritories().length > 0) {
+          <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2">
+            @for (item of visibleTerritories(); track item.collection) {
+              <a
+                [routerLink]="item.collection"
+                (click)="cardService.rollbackCard()"
+                class="flex items-center justify-center h-16 rounded-[14px] border border-outline/30 bg-surface-2 text-content text-xl font-bold tabular-nums no-underline transition-colors hover:border-primary hover:text-primary"
+                [attr.aria-label]="'Territorio ' + item.territorio"
+              >
+                {{ item.territorio }}
+              </a>
+            }
+          </div>
+        } @else {
+          <p class="m-0 py-8 text-center text-content-muted">
+            No hay un territorio con ese número en {{ locality.name }}.
+          </p>
+        }
+      </section>
+    }
+  }
+
+  <!-- Locality maps: open to everyone -->
+  @if (territorioMaps().length > 0) {
+    <section aria-labelledby="maps-title" class="flex flex-col gap-2">
+      <h2 id="maps-title" class="m-0 text-xs font-medium uppercase tracking-wider text-content-muted">
+        Mapas
+      </h2>
+      @for (map of territorioMaps(); track map.link) {
+        <a
+          [routerLink]="map.link"
+          class="flex items-center gap-3.5 min-h-[56px] px-3.5 rounded-2xl bg-surface-2 border border-outline/30 text-content no-underline hover:bg-surface-3"
+        >
+          <app-icon name="map" class="text-primary" />
+          <span class="flex-1 font-medium">{{ map.name }}</span>
+          <app-icon name="right" small class="text-content-muted" />
+        </a>
+      }
+    </section>
+  }
 </div>

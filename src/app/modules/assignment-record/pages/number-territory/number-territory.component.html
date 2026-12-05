@@ -1,11 +1,11 @@
 <div class="max-w-7xl mx-auto px-4 py-8">
   <div class="flex justify-center mb-8">
-    <h2 class="text-3xl font-extrabold text-white tracking-tight">Territorio N°{{ numberTerritory() }}</h2>
+    <h2 class="text-3xl font-extrabold text-content tracking-tight">Territorio N°{{ numberTerritory() }}</h2>
   </div>
 
-  <div class="overflow-x-auto bg-slate-900 rounded-2xl shadow-xl border border-slate-700">
-    <table class="w-full text-left text-sm text-slate-300">
-      <thead class="text-xs uppercase bg-slate-800 text-slate-400 border-b border-slate-700">
+  <div class="overflow-x-auto bg-surface-2 rounded-2xl shadow-xl border border-outline/40">
+    <table class="w-full text-left text-sm text-content">
+      <thead class="text-xs uppercase bg-surface-3 text-content-muted border-b border-outline/40">
         <tr>
           <th scope="col" class="px-6 py-4 font-extrabold">Conductor</th>
           <th scope="col" class="px-6 py-4 font-extrabold">Inicio de T</th>
@@ -16,10 +16,10 @@
         </tr>
       </thead>
 
-      <tbody class="divide-y divide-slate-800">
+      <tbody class="divide-y divide-outline/40">
         @for (data of dataList(); track data; let i = $index) {
-          <tr class="hover:bg-slate-800/50 transition-colors">
-            <td class="px-6 py-4 font-bold text-white">{{ data.driver }}</td>
+          <tr class="hover:bg-surface-3/50 transition-colors">
+            <td class="px-6 py-4 font-bold text-content">{{ data.driver }}</td>
             <td class="px-6 py-4">{{ $any(data.start) | date:"dd-MM-yyyy" }}</td>
             <td class="px-6 py-4">{{ $any(data.end) | date:"dd-MM-yyyy" }}</td>
             <td class="px-6 py-4">{{ $any(data.creation) | date:"dd-MM-yyyy" }}</td>
@@ -28,7 +28,7 @@
                 @for (apples of data.applesData; track apples; let j = $index) {
                   <div class="flex items-center gap-2">
                     <input
-                      class="w-4 h-4 text-sky-600 bg-slate-700 border-slate-600 rounded focus:ring-sky-500 focus:ring-2 cursor-not-allowed"
+                      class="w-4 h-4 text-primary bg-surface-3 border-outline/40 rounded focus:ring-primary focus:ring-2 cursor-not-allowed"
                       type="checkbox"
                       [id]="'checkbox-' + i + '-' + j"
                       value="manzana"
@@ -36,14 +36,14 @@
                       disabled
                       aria-label="Manzana checkbox"
                     />
-                    <label [for]="'checkbox-' + i + '-' + j" class="text-sm text-slate-300">{{ apples.name }}</label>
+                    <label [for]="'checkbox-' + i + '-' + j" class="text-sm text-content">{{ apples.name }}</label>
                   </div>
                 }
               </div>
             </td>
             <td class="px-6 py-4">
               <div class="flex flex-wrap max-w-xs">
-                <p class="text-slate-400 italic break-words">{{ data.comments }}</p>
+                <p class="text-content-muted italic break-words">{{ data.comments }}</p>
               </div>
             </td>
           </tr>

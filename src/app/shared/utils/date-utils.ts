@@ -48,6 +48,39 @@ export function formatWeekRange(dateString: string): string {
   return `${monday.getDate()} de ${months[monday.getMonth()]} al ${sunday.getDate()} de ${months[sunday.getMonth()]}`;
 }
 
+const SHORT_MONTHS = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+
+/**
+ * Compact week label for small screens: "16 – 22 nov", or "29 dic – 4 ene" across months.
+ * Accepts the same inputs as formatWeekRange.
+ */
+export function formatWeekRangeShort(dateString: string): string {
+  if (!dateString) return '';
+  if (dateString !== 'actual' && !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) return dateString;
+
+  const date = dateString === 'actual' ? new Date() : new Date(dateString + 'T12:00:00');
+  const monday = getMonday(date);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+
+  const end = `${sunday.getDate()} ${SHORT_MONTHS[sunday.getMonth()]}`;
+  if (monday.getMonth() === sunday.getMonth()) return `${monday.getDate()} – ${end}`;
+  return `${monday.getDate()} ${SHORT_MONTHS[monday.getMonth()]} – ${end}`;
+}
+
 export function parseFirebaseDate(value: unknown): Date {
   if (!value) return new Date(0);
   if (value instanceof Date) return value;

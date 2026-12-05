@@ -1,42 +1,58 @@
-<div class="min-h-screen py-4 px-3 text-slate-200">
+<div class="min-h-screen py-4 px-3 text-content">
   <!-- Header -->
   <div class="max-w-3xl mx-auto mb-4 text-center">
-    <h1 class="text-2xl font-extrabold text-white mb-1">
-      Tarjeta del territorio
+    <h1 class="m-0 text-3xl font-bold tracking-tight text-content">
+      Territorio {{ card().numberTerritory }}
     </h1>
+    <p class="m-0 mt-1 text-content-muted">{{ card().location | titlecase }}</p>
     @if (card().revision) {
-      <p class="text-rose-500 font-bold uppercase text-sm mt-1 flex items-center justify-center gap-2 m-0">
-        <i class="fas fa-exclamation-triangle"></i> Revisión de la tarjeta
+      <p class="m-0 mt-2 inline-flex items-center gap-2 h-7 px-3 rounded-full bg-danger/15 text-danger text-sm font-bold uppercase">
+        Revisión de la tarjeta
       </p>
     }
   </div>
 
   <div class="max-w-3xl mx-auto">
-    <!-- Información del Territorio — siempre en fila -->
-    <div class="bg-slate-900 border border-slate-800 rounded-xl px-4 py-3 mb-4 flex flex-row items-center justify-around text-center">
-      <div>
-        <span class="block text-slate-400 text-[11px] font-bold uppercase tracking-wider">Localidad</span>
-        <span class="text-lg font-bold text-white">{{ card().location | titlecase }}</span>
-      </div>
-      <div class="w-px h-10 bg-slate-700"></div>
-      <div>
-        <span class="block text-slate-400 text-[11px] font-bold uppercase tracking-wider">Territorio</span>
-        <span class="text-lg font-bold text-white">N° {{ card().numberTerritory }}</span>
-      </div>
-    </div>
-
     <!-- Mapa -->
-    <div class="bg-slate-900 border border-slate-800 rounded-xl p-1 mb-4 overflow-hidden flex justify-center">
-      <app-territory-map
-        [collection]="path()"
-        [congregationKey]="congregationKey"
-        [forceFallback]="isRevisionMode()">
-      </app-territory-map>
+    <div class="bg-surface-2 border border-outline/30 rounded-2xl p-1 mb-4 overflow-hidden flex flex-col items-center">
+      @if (offlineMapKml(); as kml) {
+        <app-map-view
+          class="block w-full"
+          [kmlUrl]="kml"
+          [apples]="card().applesData"
+          (appleToggled)="onMapAppleToggle($event)"
+        />
+      } @else {
+        <app-territory-map
+          [collection]="path()"
+          [congregationKey]="congregationKey"
+          [forceFallback]="isRevisionMode()">
+        </app-territory-map>
+      }
+      @if (kmlUrl()) {
+        <div class="w-full flex items-center gap-2 px-2 pt-2 pb-1">
+          <span id="map-kind-label" class="text-sm font-medium text-content-muted shrink-0">Mapa:</span>
+          <div class="flex-1 flex p-1 gap-1 rounded-xl bg-surface-3" role="radiogroup" aria-labelledby="map-kind-label">
+            @for (option of mapOptions; track option.value) {
+              <button
+                type="button"
+                role="radio"
+                class="flex-1 min-h-10 px-2 rounded-lg border-0 text-sm font-medium cursor-pointer"
+                [class]="mapPreference.preference() === option.value ? 'bg-surface-2 text-content shadow-sm' : 'bg-transparent text-content-muted'"
+                [attr.aria-checked]="mapPreference.preference() === option.value"
+                (click)="mapPreference.set(option.value)"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
+        </div>
+      }
     </div>
 
     <!-- Formulario -->
     @if (dataLoaded()) {
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <div class="bg-surface-2 border border-outline/30 rounded-2xl p-4">
         <form
           appFocusInvalidInput
           [formGroup]="formCard()"
@@ -45,41 +61,42 @@
         >
           <!-- Conductor -->
           <div class="flex flex-col gap-1.5">
-            <label for="driver" class="text-slate-200 font-semibold text-base">
+            <label for="driver" class="text-content font-semibold text-base">
               Conductor
             </label>
             <input
               type="text"
               placeholder="Nombre del conductor"
-              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-base text-slate-200 focus:outline-none focus:border-sky-500 transition-colors placeholder:text-slate-600 disabled:opacity-75 disabled:cursor-not-allowed"
+              class="w-full min-h-12 bg-surface border border-outline rounded-xl px-3 text-base text-content focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-colors placeholder:text-content-muted disabled:opacity-75 disabled:cursor-not-allowed"
               id="driver"
               formControlName="driver"
             />
             @if (driverError()) {
-              <div class="text-rose-400 text-sm mt-0.5">
-                <i class="fas fa-exclamation-circle mr-1"></i>Ingresá tu nombre por favor
-              </div>
+              <div class="text-danger text-sm mt-0.5" role="alert">Ingresá tu nombre por favor</div>
             }
           </div>
 
           <!-- Manzanas completadas -->
-          <div class="rounded-lg p-4 transition-all duration-500"
-               [ngClass]="applesProgress() === 100 
-                ? 'bg-emerald-950/30 border border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.2)]' 
-                : 'bg-slate-950 border border-slate-800'">
+          <div class="rounded-xl p-4 border transition-colors duration-500"
+               [ngClass]="applesProgress() === 100
+                ? 'bg-success/10 border-success'
+                : 'bg-surface border-outline/30'">
             <div class="flex justify-between items-center mb-3">
-              <p class="text-base font-bold text-white m-0 transition-colors" [ngClass]="applesProgress() === 100 ? 'text-emerald-50' : ''">
-                Manzanas completadas
-              </p>
-              <span class="font-bold text-sm transition-all duration-500 transform origin-right"
-                    [ngClass]="applesProgress() === 100 ? 'text-emerald-300 scale-110 drop-shadow-[0_0_8px_rgba(52,211,153,0.8)]' : 'text-emerald-400'">
+              <p class="m-0 text-base font-bold text-content">Manzanas completadas</p>
+              <span class="font-bold text-sm text-success tabular-nums">
                 {{ applesProgress() }}% ({{ checkedApples() }}/{{ totalApples() }})
               </span>
             </div>
-            
-            <div class="w-full bg-slate-800 rounded-full h-2 mb-4 border overflow-visible transition-all duration-500"
-                 [ngClass]="applesProgress() === 100 ? 'border-emerald-500/50 shadow-[0_0_12px_rgba(16,185,129,0.6)]' : 'border-slate-700'">
-              <div class="bg-gradient-to-r from-emerald-500 to-emerald-400 h-full rounded-full transition-all duration-500 ease-out" 
+
+            <div
+              class="w-full bg-surface-3 rounded-full h-2 mb-4 overflow-hidden"
+              role="progressbar"
+              aria-label="Manzanas completadas"
+              [attr.aria-valuenow]="applesProgress()"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div class="bg-success h-full rounded-full transition-all duration-500 ease-out"
                    [style.width.%]="applesProgress()"></div>
             </div>
 
@@ -87,10 +104,10 @@
               @for (apple of card().applesData; track $index) {
                 <label
                   [for]="'apple-' + $index"
-                  class="cursor-pointer flex items-center gap-2.5 px-3 py-2 rounded-lg border transition-all duration-150 select-none"
+                  class="cursor-pointer flex items-center gap-3 min-h-[52px] px-3.5 rounded-xl border transition-colors duration-150 select-none focus-within:ring-2 focus-within:ring-primary"
                   [ngClass]="apple.checked
-                    ? 'bg-emerald-600/20 border-emerald-500 hover:bg-emerald-600/30'
-                    : 'bg-slate-900 border-slate-700 hover:bg-slate-800'"
+                    ? 'bg-success/10 border-success'
+                    : 'bg-surface-2 border-outline hover:bg-surface-3'"
                 >
                   <input
                     class="sr-only"
@@ -100,20 +117,18 @@
                     [checked]="apple.checked"
                     (change)="onAppleToggle(apple, $event)"
                   />
-                  <div
-                    class="w-5 h-5 rounded flex-shrink-0 flex items-center justify-center border-2 transition-colors"
+                  <span
+                    class="w-6 h-6 rounded-[7px] flex-shrink-0 flex items-center justify-center border-2 transition-colors"
                     [ngClass]="apple.checked
-                      ? 'bg-emerald-500 border-emerald-500'
-                      : 'bg-transparent border-slate-500'"
+                      ? 'bg-success border-success text-success-on'
+                      : 'bg-transparent border-outline'"
+                    aria-hidden="true"
                   >
                     @if (apple.checked) {
-                      <i class="fas fa-check text-[10px] text-white"></i>
+                      <app-icon name="check" small />
                     }
-                  </div>
-                  <span
-                    class="text-sm font-semibold"
-                    [ngClass]="apple.checked ? 'text-emerald-300' : 'text-slate-200'"
-                  >
+                  </span>
+                  <span class="text-base font-medium text-content">
                     {{ apple.name }}
                   </span>
                 </label>
@@ -123,44 +138,40 @@
 
           <!-- Fechas -->
           <div class="flex flex-row gap-3">
-            <div class="flex-1 flex flex-col gap-1.5">
-              <label for="start" class="text-slate-200 font-semibold text-base">Inicio</label>
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+              <label for="start" class="text-content font-semibold text-base">Inicio</label>
               <input
                 id="start"
                 type="date"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-base text-slate-200 focus:outline-none focus:border-sky-500 transition-colors [color-scheme:dark]"
+                class="w-full min-w-0 min-h-12 bg-surface border border-outline rounded-xl px-2.5 text-base text-content focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-colors"
                 formControlName="start"
               />
               @if (startError()) {
-                <div class="text-rose-400 text-sm mt-0.5">
-                  <i class="fas fa-exclamation-circle mr-1"></i>Ingresá la fecha de inicio
-                </div>
+                <div class="text-danger text-sm mt-0.5" role="alert">Ingresá la fecha de inicio</div>
               }
             </div>
-            <div class="flex-1 flex flex-col gap-1.5">
-              <label for="end" class="text-slate-200 font-semibold text-base">Conclusión</label>
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+              <label for="end" class="text-content font-semibold text-base">Conclusión</label>
               <input
                 id="end"
                 type="date"
-                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-base text-slate-200 focus:outline-none focus:border-sky-500 transition-colors [color-scheme:dark]"
+                class="w-full min-w-0 min-h-12 bg-surface border border-outline rounded-xl px-2.5 text-base text-content focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-colors"
                 formControlName="end"
               />
               @if (endError()) {
-                <div class="text-rose-400 text-sm mt-0.5">
-                  <i class="fas fa-exclamation-circle mr-1"></i>Ingresá la fecha de conclusión
-                </div>
+                <div class="text-danger text-sm mt-0.5" role="alert">Ingresá la fecha de conclusión</div>
               }
             </div>
           </div>
 
           <!-- Comentarios -->
           <div class="flex flex-col gap-1.5">
-            <label for="comments" class="text-slate-200 font-semibold text-base">Comentarios</label>
+            <label for="comments" class="text-content font-semibold text-base">Comentarios</label>
             <textarea
               id="comments"
               name="comments"
               [value]="card().comments"
-              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-base text-slate-200 focus:outline-none focus:border-sky-500 transition-colors placeholder:text-slate-600 resize-y"
+              class="w-full bg-surface border border-outline rounded-xl px-3 py-2.5 text-base text-content focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-colors placeholder:text-content-muted resize-y"
               rows="2"
               placeholder="Observaciones o detalles (opcional)"
               formControlName="comments"
@@ -171,14 +182,14 @@
           <div class="flex flex-row gap-3 mt-2">
             <button
               type="submit"
-              class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition-all active:scale-95 text-base"
+              class="flex-1 inline-flex items-center justify-center gap-2 min-h-12 rounded-xl border-0 bg-primary text-primary-on font-medium text-base cursor-pointer"
             >
-              <i class="fas fa-paper-plane mr-1"></i> Enviar tarjeta
+              <app-icon name="upload" small />Enviar tarjeta
             </button>
             <button
               type="button"
-              class="bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold py-3 px-5 rounded-xl transition-all active:scale-95 text-base"
-              routerLink="../../registro-territorios"
+              class="min-h-12 px-5 rounded-xl border border-outline bg-transparent text-content font-medium text-base cursor-pointer"
+              (click)="goBack()"
             >
               Cancelar
             </button>

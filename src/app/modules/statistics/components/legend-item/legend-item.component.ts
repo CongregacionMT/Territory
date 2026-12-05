@@ -12,16 +12,16 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
       <div class="flex items-center mb-3">
         <input
           [formControl]="control()"
-          class="w-20 bg-slate-950 border border-slate-700 text-slate-200 rounded-l-md px-3 py-1.5 text-center text-sm focus:outline-none focus:border-sky-500"
+          class="w-20 min-h-10 bg-surface border border-outline text-content rounded-l-md px-3 py-1.5 text-center text-base focus:outline-none focus:border-primary"
           type="number"
           [attr.aria-label]="ariaLabel()"
         />
         <span
-          class="bg-slate-800 border border-slate-700 border-l-0 text-slate-400 px-3 py-1.5 text-sm rounded-r-md"
+          class="min-h-10 inline-flex items-center bg-surface-3 border border-outline border-l-0 text-content-muted px-3 text-sm rounded-r-md"
           >días</span
         >
       </div>
-      <div class="text-xs text-slate-500">{{ description() }}</div>
+      <div class="text-sm text-content-muted">{{ description() }}</div>
     </div>
   `,
 })

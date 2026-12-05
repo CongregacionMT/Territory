@@ -4,13 +4,14 @@ import { SpinnerService } from '@core/services/spinner.service';
 import { TerritoryDataService } from '../../../../core/services/territory-data.service';
 import { Group } from '@core/models/Group';
 import { tap } from 'rxjs/operators';
+import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 
 @Component({
   selector: 'app-table-publishers-page',
   templateUrl: './table-publishers-page.component.html',
   styleUrls: ['./table-publishers-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [],
+  imports: [IconComponent],
 })
 export class TablePublishersPageComponent {
   private readonly territoryDataService = inject(TerritoryDataService);

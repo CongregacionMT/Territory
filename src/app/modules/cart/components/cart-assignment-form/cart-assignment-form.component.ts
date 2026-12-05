@@ -20,11 +20,21 @@ import { CartDataService } from '@core/services/cart-data.service';
 import { NgClass } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
+import { TimeInputDirective } from '../../../../shared/directives/time-input.directive';
+import { headerClassesFor } from '../../../../shared/utils/day-card.utils';
+import { weekdayIndex, weekdayName } from '../../../../shared/utils/weekday.utils';
+
+const WEEK_DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+/** "Sábado" from a saved date or day name; empty when it is neither, so the admin picks one. */
+function dayOfWeek(saved: string | undefined): string {
+  return saved && weekdayIndex(saved) !== -1 ? weekdayName(saved) : '';
+}
 @Component({
   selector: 'app-cart-assignment-form',
   templateUrl: './cart-assignment-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, NgClass],
+  imports: [ReactiveFormsModule, NgClass, TimeInputDirective],
 })
 export class CartAssignmentFormComponent implements OnInit {
   private readonly cartDataService = inject(CartDataService);
@@ -39,6 +49,7 @@ export class CartAssignmentFormComponent implements OnInit {
   });
 
   locations: CartLocation[] = [];
+  protected readonly weekDays = WEEK_DAYS;
 
   ngOnInit(): void {
     // Load locations for the dropdown
@@ -71,7 +82,8 @@ export class CartAssignmentFormComponent implements OnInit {
   createCartGroup(cart: Partial<CartData>): FormGroup {
     return this.fb.group({
       assignment: new FormControl(cart.assignment || '', Validators.required.bind(Validators)),
-      date: new FormControl(cart.date || '', Validators.required.bind(Validators)),
+      // The program repeats every week: only the day of the week matters, whatever was saved.
+      date: new FormControl(dayOfWeek(cart.date), Validators.required.bind(Validators)),
       schedule: new FormControl(cart.schedule || ''),
       location: new FormControl(cart.location?.name || '', Validators.required.bind(Validators)),
       color: new FormControl(cart.color || 'secondary', Validators.required.bind(Validators)),
@@ -112,7 +124,7 @@ export class CartAssignmentFormComponent implements OnInit {
     });
 
     void this.cartDataService.putCartAssignment({ cart }).then(() => {
-      this.openSnackBar('¡Salidas actualizadas exitosamente! 😉', 'ok');
+      this.openSnackBar('¡Programa del carrito actualizado! 😉', 'ok');
     });
   }
 
@@ -123,26 +135,8 @@ export class CartAssignmentFormComponent implements OnInit {
     });
   }
 
+  /** The select previews the exact header color the cart card will get (readable in both themes). */
   getColorSelectClasses(color: string): string {
-    switch (color) {
-      case 'primary':
-        return 'bg-blue-900/50 text-blue-300 border-blue-700/50';
-      case 'success':
-        return 'bg-emerald-900/50 text-emerald-300 border-emerald-700/50';
-      case 'warning':
-        return 'bg-amber-900/50 text-amber-300 border-amber-700/50';
-      case 'danger':
-        return 'bg-red-900/50 text-red-300 border-red-700/50';
-      case 'info':
-        return 'bg-cyan-900/50 text-cyan-300 border-cyan-700/50';
-      case 'secondary':
-        return 'bg-slate-800 text-slate-300 border-slate-600';
-      case 'light':
-        return 'bg-slate-100 text-slate-900 border-slate-300';
-      case 'dark':
-        return 'bg-slate-950 text-slate-300 border-slate-700';
-      default:
-        return 'bg-slate-900 text-white border-slate-700';
-    }
+    return `${headerClassesFor(color)} border-transparent`;
   }
 }

@@ -21,13 +21,12 @@ export class BreadcrumbService {
       .subscribe(() => {
         // Rebuild the breadcrumb logic based on the root route
         const root = this.router.routerState.snapshot.root;
-        const breadcrumbs: BreadcrumbItem[] = [{ name: 'Inicio', route: '/home' }];
+        const breadcrumbs: BreadcrumbItem[] = [];
 
         this.addBreadcrumb(root, [], breadcrumbs);
 
-        // If we are on home or root route, hide breadcrumbs
-        const isHome = this.router.url === '/home' || this.router.url === '/';
-        this._showBreadcrumb.set(!isHome && breadcrumbs.length > 0);
+        // Top-level sections are reached from the main navigation: the trail only helps on nested pages.
+        this._showBreadcrumb.set(breadcrumbs.length > 1);
 
         this._breadcrumbs.set(breadcrumbs);
       });
@@ -53,9 +52,11 @@ export class BreadcrumbService {
           route: '/' + url.join('/'),
         };
 
-        // Prevent duplicates (e.g. if parent and child have the same breadcrumb name/route)
+        // Skip repeats: the same route, or a child that only inherited its parent's label
+        // (Angular passes `data` down to children of an empty-path parent).
         const exists = breadcrumbs.find((b) => b.route === breadcrumb.route);
-        if (!exists) {
+        const inheritedLabel = breadcrumbs.at(-1)?.name === breadcrumb.name;
+        if (!exists && !inheritedLabel) {
           breadcrumbs.push(breadcrumb);
         }
       }

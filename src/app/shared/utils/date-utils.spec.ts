@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDaysToIsoDate,
+  formatWeekRangeShort,
   daysBetweenIsoDates,
   getWeekId,
   parseIsoDate,
@@ -30,5 +31,20 @@ describe('date-utils', () => {
     expect(daysBetweenIsoDates('2026-11-02', '2026-11-09')).toBe(7);
     expect(daysBetweenIsoDates('2026-11-09', '2026-11-02')).toBe(-7);
     expect(daysBetweenIsoDates('x', '2026-11-02')).toBeNull();
+  });
+});
+
+describe('formatWeekRangeShort', () => {
+  it('shows the days and one month when the week stays in a month', () => {
+    expect(formatWeekRangeShort('2026-11-18')).toBe('16 – 22 nov');
+  });
+
+  it('shows both months when the week crosses into the next one', () => {
+    expect(formatWeekRangeShort('2026-12-30')).toBe('28 dic – 3 ene');
+  });
+
+  it('returns unknown input unchanged and empty input as empty', () => {
+    expect(formatWeekRangeShort('semana-x')).toBe('semana-x');
+    expect(formatWeekRangeShort('')).toBe('');
   });
 });

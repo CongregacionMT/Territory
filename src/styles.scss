@@ -1,6 +1,38 @@
+@use '@angular/material' as mat;
+@use './styles/tokens';
+@use './styles/icons';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ==========================================================================
+   Material (M3) — follows the active theme (data-theme on <html>)
+   ========================================================================== */
+
+html {
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        theme-type: dark,
+      ),
+      typography: Roboto,
+      density: 0,
+    )
+  );
+}
+
+html[data-theme='light'] {
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        theme-type: light,
+      ),
+    )
+  );
+}
 
 /* ==========================================================================
    Base Styles
@@ -12,12 +44,24 @@ body {
 }
 
 body {
-  @apply bg-slate-900 text-slate-100;
+  @apply bg-surface text-content;
   margin: 0;
   font-family: Roboto, 'Helvetica Neue', sans-serif;
+  -webkit-text-size-adjust: 100%;
 }
 
-/* Import Bootstrap utility replacements */
+/* Respect the OS "reduce motion" setting everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Common Animations */
 @keyframes fadeIn {
   from {

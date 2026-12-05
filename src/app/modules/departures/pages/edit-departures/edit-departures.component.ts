@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ChangeDetectionStrategy,
@@ -68,6 +69,7 @@ export class EditDeparturesComponent implements OnInit, CanComponentDeactivate {
   private readonly departureFormService = inject(DepartureFormService);
   private readonly dialogService = inject(DialogService);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   private readonly formEdit = viewChild(FormEditDeparturesComponent);
   private readonly weekMenuRoot = viewChild<ElementRef<HTMLElement>>('weekMenuRoot');
@@ -150,7 +152,13 @@ export class EditDeparturesComponent implements OnInit, CanComponentDeactivate {
 
     this.loadHistory();
     this.loadMeetingPoints();
-    this.loadWeek(this.currentWeekId());
+    this.loadWeek(this.requestedWeekId() ?? this.currentWeekId());
+  }
+
+  /** "Editar salidas" from Salidas opens the week that was on screen (?semana=2026-11-23). */
+  private requestedWeekId(): string | null {
+    const week = this.route?.snapshot?.queryParamMap?.get('semana') ?? '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(week) ? week : null;
   }
 
   // ---------------------------------------------------------------- loading

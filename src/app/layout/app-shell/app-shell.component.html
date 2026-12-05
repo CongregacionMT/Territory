@@ -1,0 +1,179 @@
+<!-- Desktop: fixed side rail, collapsible to icons only -->
+<aside
+  class="hidden lg:flex fixed inset-y-0 left-0 z-40 flex-col gap-1 p-3 overflow-y-auto [scrollbar-width:thin] bg-surface-2 border-r border-outline/30 transition-[width] duration-200 motion-reduce:transition-none"
+  [class]="railCollapsed() ? 'w-[76px]' : 'w-[248px]'"
+>
+  <div class="flex items-center gap-1 pt-1 pb-4" [class.flex-col]="railCollapsed()">
+    <a
+      routerLink="/salidas"
+      class="flex items-center gap-2.5 min-h-tap px-3 rounded-xl text-lg font-bold leading-tight text-content no-underline"
+      [class.flex-1]="!railCollapsed()"
+      [class.min-w-0]="!railCollapsed()"
+      [attr.aria-label]="railCollapsed() ? congregationName : null"
+      [attr.title]="railCollapsed() ? congregationName : null"
+    >
+      <app-icon name="map" class="text-primary" />
+      @if (!railCollapsed()) {
+        <span class="truncate">{{ congregationName }}</span>
+      }
+    </a>
+    <button
+      type="button"
+      class="flex items-center justify-center w-11 h-11 shrink-0 rounded-xl border-0 bg-transparent text-content-muted hover:bg-surface-3 hover:text-content cursor-pointer"
+      [attr.aria-label]="railCollapsed() ? 'Expandir menú' : 'Contraer menú'"
+      [attr.title]="railCollapsed() ? 'Expandir menú' : 'Contraer menú'"
+      [attr.aria-expanded]="!railCollapsed()"
+      (click)="toggleRail()"
+    >
+      <app-icon [name]="railCollapsed() ? 'right' : 'left'" />
+    </button>
+  </div>
+
+  <nav aria-label="Principal" class="flex flex-col gap-1">
+    @for (link of links(); track link.route) {
+      <a
+        [routerLink]="link.route"
+        routerLinkActive="bg-primary/15 text-primary"
+        ariaCurrentWhenActive="page"
+        class="flex items-center gap-3 min-h-tap px-3 rounded-xl font-medium text-content-muted no-underline hover:bg-surface-3"
+        [class.justify-center]="railCollapsed()"
+        [attr.aria-label]="railCollapsed() ? link.label : null"
+        [attr.title]="railCollapsed() ? link.label : null"
+      >
+        <span class="relative inline-flex">
+          <app-icon [name]="link.icon" />
+          @if (link.route === '/mis-tarjetas' && cardBadge(); as badge) {
+            <ng-container *ngTemplateOutlet="bubble; context: { $implicit: badge }" />
+          }
+        </span>
+        @if (!railCollapsed()) {
+          {{ link.label }}
+        }
+      </a>
+    }
+  </nav>
+
+  @if (isAdmin()) {
+    <div class="my-2 h-px bg-outline/30"></div>
+    @if (!railCollapsed()) {
+      <p class="px-3 pb-1 m-0 text-xs font-medium uppercase tracking-wider text-content-muted">
+        Administración
+      </p>
+    }
+    <nav aria-label="Administración" class="flex flex-col gap-0.5">
+      @for (group of adminMenu; track group.title) {
+        @if (!railCollapsed()) {
+          <p class="px-3 pt-2 pb-0.5 m-0 text-[13px] font-semibold text-content">{{ group.title }}</p>
+        } @else if (!$first) {
+          <div class="mx-3 my-1 h-px bg-outline/20"></div>
+        }
+        @for (link of group.links; track link.route) {
+          <a
+            [routerLink]="link.route"
+            routerLinkActive="bg-primary/15 text-primary"
+            ariaCurrentWhenActive="page"
+            class="flex items-center gap-3 min-h-10 px-3 rounded-xl font-medium text-content-muted no-underline hover:bg-surface-3"
+            [class.justify-center]="railCollapsed()"
+            [attr.aria-label]="railCollapsed() ? link.label : null"
+            [attr.title]="railCollapsed() ? link.label : null"
+          >
+            <span class="relative inline-flex">
+              <app-icon [name]="link.icon" />
+              @if (link.showsReviews && reviewBadge(); as badge) {
+                <ng-container *ngTemplateOutlet="bubble; context: { $implicit: badge }" />
+              }
+            </span>
+            @if (!railCollapsed()) {
+              <span class="truncate">{{ link.shortLabel }}</span>
+            }
+          </a>
+        }
+      }
+    </nav>
+  }
+
+  @if (isDriver()) {
+    <div
+      class="mt-auto flex items-center gap-3 px-3 py-2 text-sm"
+      [class.justify-center]="railCollapsed()"
+      [attr.title]="railCollapsed() ? (driverName() | titlecase) : null"
+    >
+      <app-icon name="user" class="text-content-muted" />
+      @if (!railCollapsed()) {
+        <div class="min-w-0">
+          <div class="font-medium text-content truncate">{{ driverName() | titlecase }}</div>
+          <div class="text-content-muted">{{ isAdmin() ? 'Administrador' : 'Conductor' }}</div>
+        </div>
+      } @else {
+        <span class="sr-only">{{ driverName() | titlecase }}, {{ isAdmin() ? 'Administrador' : 'Conductor' }}</span>
+      }
+    </div>
+  }
+</aside>
+
+<!-- Content -->
+<div
+  class="min-h-screen pb-[calc(68px+env(safe-area-inset-bottom))] lg:pb-0 transition-[padding] duration-200 motion-reduce:transition-none"
+  [class]="railCollapsed() ? 'lg:pl-[76px]' : 'lg:pl-[248px]'"
+>
+  <app-card-alert-banner />
+  @if (showBack()) {
+    <div class="container px-4 mx-auto pt-3">
+      <button
+        type="button"
+        class="inline-flex items-center gap-1 min-h-tap pl-1.5 pr-3 -ml-1.5 rounded-xl border-0 bg-transparent text-primary font-medium cursor-pointer hover:bg-primary/10"
+        (click)="goBack()"
+      >
+        <app-icon name="left" />Volver
+      </button>
+    </div>
+  }
+  <router-outlet></router-outlet>
+</div>
+
+<!-- Phone: bottom navigation -->
+<nav
+  aria-label="Principal"
+  class="lg:hidden fixed inset-x-0 bottom-0 z-40 grid bg-surface-2 border-t border-outline/30 pb-[env(safe-area-inset-bottom)]"
+  [style.grid-template-columns]="'repeat(' + links().length + ', minmax(0, 1fr))'"
+>
+  @for (link of links(); track link.route) {
+    <a
+      [routerLink]="link.route"
+      routerLinkActive="text-primary [&_.pill]:bg-primary/20"
+      ariaCurrentWhenActive="page"
+      class="flex flex-col items-center justify-center gap-0.5 h-[68px] text-xs font-medium text-content-muted no-underline"
+    >
+      <span class="pill flex items-center justify-center w-14 h-[30px] rounded-full">
+        <span class="relative inline-flex">
+          <app-icon [name]="link.icon" />
+          @if (link.route === '/mis-tarjetas' && cardBadge(); as badge) {
+            <ng-container *ngTemplateOutlet="bubble; context: { $implicit: badge }" />
+          }
+          @if (link.route === '/mas' && reviewBadge(); as badge) {
+            <ng-container *ngTemplateOutlet="bubble; context: { $implicit: badge }" />
+          }
+        </span>
+      </span>
+      {{ link.label }}
+    </a>
+  }
+</nav>
+
+<ng-template #bubble let-badge>
+  <span class="card-badge absolute -top-2 -right-3 flex items-center justify-center">
+    @if (badge.pulse) {
+      <span
+        class="absolute inset-0 rounded-full bg-red-500 animate-ping motion-reduce:hidden"
+        aria-hidden="true"
+      ></span>
+    }
+    <span
+      class="relative flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full text-xs font-bold leading-none"
+      [class]="badge.late ? 'bg-red-600 text-white' : 'bg-amber-400 text-slate-900'"
+    >
+      <span aria-hidden="true">{{ badge.count }}</span>
+      <span class="sr-only">. {{ badge.count }} {{ badge.label }}</span>
+    </span>
+  </span>
+</ng-template>

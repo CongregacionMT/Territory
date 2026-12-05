@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output, computed } from '@angular/core';
 import { Card } from '@core/models/Card';
-import { DatePipe, NgClass } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import {
   calculateDaysSinceTerritoryCompletion,
   getMostRecentCompletedTerritoryCard,
@@ -12,6 +12,37 @@ function getPriorityColor(days: number, green: number, blue: number, yellow: num
   if (days < blue) return 'primary';
   return days < yellow ? 'warning' : 'danger';
 }
+
+const STATUS_LABELS: Record<string, string> = {
+  success: 'Reciente',
+  primary: 'Pendiente',
+  warning: 'Necesario',
+  danger: 'Urgente',
+};
+
+/** Full class names (Tailwind only generates classes it can read whole in the source). */
+const STATUS_STYLES: Record<string, { row: string; border: string; chip: string }> = {
+  success: {
+    row: 'bg-success/10 hover:bg-success/20',
+    border: 'border-success',
+    chip: 'bg-success/15 text-success',
+  },
+  primary: {
+    row: 'bg-primary/10 hover:bg-primary/20',
+    border: 'border-primary',
+    chip: 'bg-primary/15 text-primary',
+  },
+  warning: {
+    row: 'bg-warning/10 hover:bg-warning/20',
+    border: 'border-warning',
+    chip: 'bg-warning/15 text-warning',
+  },
+  danger: {
+    row: 'bg-danger/10 hover:bg-danger/20',
+    border: 'border-danger',
+    chip: 'bg-danger/15 text-danger',
+  },
+};
 
 function getLastEndData(dataList: Card[]): Date | undefined {
   return getMostRecentTerritoryCompletionDate(dataList) ?? undefined;
@@ -54,29 +85,29 @@ function compareTerritoryCards(a: Card[], b: Card[], prop: string): number {
 @Component({
   selector: 'app-statistics-table',
   standalone: true,
-  imports: [DatePipe, NgClass],
+  imports: [DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-sm mb-8 overflow-hidden">
+    <div class="bg-surface-2 border border-outline/30 rounded-2xl shadow-sm mb-8 overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse min-w-[700px]">
           <thead>
-            <tr class="bg-slate-950/50 border-b border-slate-800">
+            <tr class="bg-surface-3/60 border-b border-outline/30">
               <th
                 scope="col"
                 [attr.aria-sort]="getAriaSort('numberTerritory')"
-                class="pl-6 py-4 text-slate-400 text-xs font-bold uppercase tracking-wider"
+                class="pl-6 py-4 text-content-muted text-xs font-bold uppercase tracking-wider"
               >
                 <button
                   type="button"
                   (click)="onSort('numberTerritory')"
-                  class="flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded p-1"
+                  class="flex items-center gap-2 min-h-10 border-0 bg-transparent text-inherit uppercase font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded p-1 cursor-pointer"
                   aria-label="Ordenar tabla por número de territorio"
                 >
                   Territorio
                   <i
                     [class]="getIcon('numberTerritory')"
-                    class="text-sky-500"
+                    class="text-primary"
                     aria-hidden="true"
                   ></i>
                 </button>
@@ -84,67 +115,57 @@ function compareTerritoryCards(a: Card[], b: Card[], prop: string): number {
               <th
                 scope="col"
                 [attr.aria-sort]="getAriaSort('applesData')"
-                class="py-4 text-slate-400 text-xs font-bold uppercase tracking-wider"
+                class="py-4 text-content-muted text-xs font-bold uppercase tracking-wider"
               >
                 <button
                   type="button"
                   (click)="onSort('applesData')"
-                  class="flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded p-1"
+                  class="flex items-center gap-2 min-h-10 border-0 bg-transparent text-inherit uppercase font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded p-1 cursor-pointer"
                   aria-label="Ordenar tabla por manzanas"
                 >
                   Manzanas
-                  <i [class]="getIcon('applesData')" class="text-sky-500" aria-hidden="true"></i>
+                  <i [class]="getIcon('applesData')" class="text-primary" aria-hidden="true"></i>
                 </button>
               </th>
               <th
                 scope="col"
                 [attr.aria-sort]="getAriaSort('end')"
-                class="pr-6 py-4 text-slate-400 text-xs font-bold uppercase tracking-wider text-right"
+                class="pr-6 py-4 text-content-muted text-xs font-bold uppercase tracking-wider text-right"
               >
                 <button
                   type="button"
                   (click)="onSort('end')"
-                  class="flex items-center justify-end gap-2 ml-auto focus:outline-none focus:ring-2 focus:ring-sky-500 rounded p-1"
+                  class="flex items-center justify-end gap-2 ml-auto min-h-10 border-0 bg-transparent text-inherit uppercase font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded p-1 cursor-pointer"
                   aria-label="Ordenar tabla por fecha de última vez completado"
                 >
                   Última vez completado
-                  <i [class]="getIcon('end')" class="text-sky-500" aria-hidden="true"></i>
+                  <i [class]="getIcon('end')" class="text-primary" aria-hidden="true"></i>
                 </button>
               </th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-800/50">
+          <tbody class="divide-y divide-outline/30">
             @for (dataList of sortedData(); track dataList) {
               @let rowStatus = paintRow(dataList);
-              <tr
-                class="transition-colors duration-150"
-                [ngClass]="{
-                  'bg-green-500/20 hover:bg-green-500/30': rowStatus === 'success',
-                  'bg-blue-500/20 hover:bg-blue-500/30': rowStatus === 'primary',
-                  'bg-yellow-500/20 hover:bg-yellow-500/30': rowStatus === 'warning',
-                  'bg-red-500/20 hover:bg-red-500/30': rowStatus === 'danger',
-                }"
-              >
-                <td
-                  class="pl-6 py-4 border-l-[6px] border-solid"
-                  [ngClass]="{
-                    'border-green-500': rowStatus === 'success',
-                    'border-blue-500': rowStatus === 'primary',
-                    'border-yellow-400': rowStatus === 'warning',
-                    'border-red-500': rowStatus === 'danger',
-                  }"
-                >
-                  <div class="flex items-center gap-3 flex-wrap">
-                    <span class="font-bold text-white text-base tracking-wide">
+              <tr class="transition-colors duration-150" [class]="rowClasses(rowStatus)">
+                <td class="pl-5 py-4 border-l-[6px] border-solid" [class]="statusBorder(rowStatus)">
+                  <div class="flex items-center gap-2.5 flex-wrap">
+                    <span class="font-bold text-content text-base tracking-wide">
                       Número {{ dataList[0].numberTerritory }}
+                    </span>
+                    <span
+                      class="inline-flex items-center h-6 px-2 rounded-full text-xs font-bold"
+                      [class]="statusChip(rowStatus)"
+                    >
+                      {{ statusLabel(rowStatus) }}
                     </span>
                     @let personalEntry = getPersonalEntry(dataList[0].numberTerritory);
                     @if (personalEntry) {
                       <span
-                        class="px-2.5 py-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold rounded-md flex items-center gap-1 shadow-sm"
+                        class="inline-flex items-center gap-1 h-6 px-2 rounded-full bg-surface-3 text-content text-xs font-bold"
                         [title]="'Publicador: ' + (personalEntry.publisher || '')"
                       >
-                        <i class="fas fa-home"></i> Territorio Personal
+                        <i class="fas fa-home" aria-hidden="true"></i> Territorio personal
                       </span>
                     }
                   </div>
@@ -153,28 +174,28 @@ function compareTerritoryCards(a: Card[], b: Card[], prop: string): number {
                   @let displayCard = getDisplayCard(dataList);
                   @if (displayCard?.applesData && displayCard.applesData.length > 0) {
                     <span
-                      class="px-3 py-1 bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold rounded-full shadow-sm"
+                      class="px-3 py-1 bg-surface-2 text-content border border-outline/30 text-xs font-semibold rounded-full"
                     >
                       {{ displayCard.applesData.length }} manzanas
                     </span>
                   } @else {
-                    <span class="text-slate-400 text-xs italic font-medium">Sin actividad</span>
+                    <span class="text-content-muted text-xs italic font-medium">Sin actividad</span>
                   }
                 </td>
                 <td class="pr-6 py-4 text-right">
                   <div class="flex flex-col items-end">
-                    <span class="font-bold text-white text-sm md:text-base">
+                    <span class="font-bold text-content text-sm md:text-base">
                       @let lastEnd = getLastEnd(dataList);
                       @if (lastEnd) {
                         {{ lastEnd | date: 'dd/MM/yyyy' }}
                       } @else {
                         <span
-                          class="px-3 py-1 bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold rounded-full shadow-sm"
+                          class="px-3 py-1 bg-danger/15 text-danger text-xs font-bold rounded-full"
                           >NUNCA</span
                         >
                       }
                     </span>
-                    <span class="text-slate-300 text-xs mt-1 font-medium">
+                    <span class="text-content-muted text-xs mt-1 font-medium">
                       {{
                         displayCard?.driver && displayCard.driver !== 'Nadie'
                           ? 'Por ' + displayCard.driver
@@ -188,11 +209,14 @@ function compareTerritoryCards(a: Card[], b: Card[], prop: string): number {
               <tr>
                 <td colspan="3" class="text-center py-12">
                   <div
-                    class="w-16 h-16 bg-slate-800/50 rounded-full flex items-center justify-center mx-auto mb-4"
+                    class="w-16 h-16 bg-surface-3 rounded-full flex items-center justify-center mx-auto mb-4"
                   >
-                    <i class="fas fa-folder-open text-2xl text-slate-500"></i>
+                    <i
+                      class="fas fa-folder-open text-2xl text-content-muted"
+                      aria-hidden="true"
+                    ></i>
                   </div>
-                  <p class="text-slate-400 font-medium">
+                  <p class="text-content-muted font-medium">
                     No hay actividad registrada en este periodo
                   </p>
                 </td>
@@ -276,6 +300,23 @@ export class StatisticsTableComponent {
       this.blueThreshold(),
       this.yellowThreshold(),
     );
+  }
+
+  /** Words for each status, the same as the legend, so the row never relies on color alone. */
+  statusLabel(status: string): string {
+    return STATUS_LABELS[status] ?? '';
+  }
+
+  rowClasses(status: string): string {
+    return STATUS_STYLES[status]?.row ?? '';
+  }
+
+  statusBorder(status: string): string {
+    return STATUS_STYLES[status]?.border ?? '';
+  }
+
+  statusChip(status: string): string {
+    return STATUS_STYLES[status]?.chip ?? '';
   }
 
   getPersonalEntry(number: string | number | undefined): Card | undefined {

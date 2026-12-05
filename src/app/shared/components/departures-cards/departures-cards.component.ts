@@ -1,8 +1,24 @@
-import { Component, OnInit, inject, input, effect, ChangeDetectionStrategy } from '@angular/core';
-import { NgClass } from '@angular/common';
+import {
+  Component,
+  inject,
+  input,
+  effect,
+  signal,
+  computed,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { Departure } from '@core/models/Departures';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { environment } from '@environments/environment';
+import { AuthService } from '@core/services/auth.service';
+import { IconComponent } from '../../ui/icon/icon.component';
+import {
+  headerClassesFor,
+  isPastIsoDate,
+  namesInclude,
+  timePillClassesFor,
+} from '../../utils/day-card.utils';
+import { friendlyDay, territoryRoute } from '../../utils/departure-day.utils';
 
 /** The entrance animation is a first-visit effect: it must not replay on every return. */
 let entranceAnimationPlayed = false;
@@ -12,36 +28,50 @@ let entranceAnimationPlayed = false;
   templateUrl: './departures-cards.component.html',
   styleUrls: ['./departures-cards.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgClass],
+  imports: [RouterLink, IconComponent, NgTemplateOutlet],
 })
-export class DeparturesCardsComponent implements OnInit {
+export class DeparturesCardsComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly auth = inject(AuthService);
 
   readonly departures = input<Departure[]>([] as Departure[]);
   readonly weekId = input<string>('');
-  currentPath: number = 0;
+  /** Group of the page (0 = general departures, shown to every group). Defaults to the URL. */
+  readonly group = input<number>(this.readGroup());
   readonly animateEntrance = !entranceAnimationPlayed;
-  private hasScrolled: boolean = false;
+  private hasScrolled = false;
+
+  /** Days that already happened are folded into one row, opened on demand. */
+  readonly showPast = signal(false);
+
+  private readonly visible = computed(() =>
+    this.departures().filter((d) => d.group === 0 || d.group === this.group()),
+  );
+  readonly past = computed(() => this.visible().filter((d) => isPastIsoDate(d.date)));
+  readonly upcoming = computed(() => this.visible().filter((d) => !isPastIsoDate(d.date)));
+  /** With no departure today, the next one is highlighted as "PRÓXIMA". */
+  private readonly nextWhenNoneToday = computed(() => {
+    const upcoming = this.upcoming();
+    return upcoming.some((d) => this.isToday(d.date)) ? null : (upcoming[0] ?? null);
+  });
 
   constructor() {
     effect(() => {
       const deps = this.departures();
       if (deps.length > 0) entranceAnimationPlayed = true;
-      if (deps.length > 0 && !this.hasScrolled) {
-        // Scroll to today's departure after a short delay to ensure rendering
+      // Not for drivers: their reminders sit at the top and must stay in sight.
+      if (deps.length > 0 && !this.hasScrolled && !this.auth.isDriver()) {
+        // Bring today's (or the next) departure into view once it is rendered.
         setTimeout(() => {
-          if (this.scrollToToday()) {
-            this.hasScrolled = true;
-          }
+          if (this.scrollToFocus()) this.hasScrolled = true;
         }, 600);
       }
     });
   }
 
-  ngOnInit(): void {
-    const lastPath = this.route.snapshot.url.at(-1)?.path;
-    const parsedPath = Number(lastPath);
-    this.currentPath = !Number.isNaN(parsedPath) ? parsedPath : 0;
+  private readGroup(): number {
+    const parsed = Number(this.route.snapshot.url.at(-1)?.path);
+    return Number.isNaN(parsed) ? 0 : parsed;
   }
 
   trackDeparture(index: number, departure: Departure): string {
@@ -50,19 +80,24 @@ export class DeparturesCardsComponent implements OnInit {
     );
   }
 
-  private scrollToToday(): boolean {
-    const todayElement = document.querySelector('.departure-card.is-today');
-    if (todayElement) {
-      todayElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  private scrollToFocus(): boolean {
+    const focus = document.querySelector('.departure-card.is-focus');
+    if (focus) {
+      focus.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return true;
     }
     return false;
   }
-  getDayOfWeek(dateString: string): string {
-    const daysOfWeek = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-    const date = new Date(dateString + 'T00:00:00'); // Add time to avoid timezone shifts
-    const dayOfWeekIndex = date.getDay();
-    return daysOfWeek[dayOfWeekIndex];
+
+  /** "Hoy · Viernes 27", "Mañana · Sábado 28" or "Domingo 29". */
+  dayTitle(departure: Departure): string {
+    return friendlyDay(departure.date);
+  }
+
+  /** HOY for today's departures; PRÓXIMA for the next one when there is none today. */
+  badge(departure: Departure): 'HOY' | 'PRÓXIMA' | null {
+    if (this.isToday(departure.date)) return 'HOY';
+    return departure === this.nextWhenNoneToday() ? 'PRÓXIMA' : null;
   }
 
   isToday(dateString: string): boolean {
@@ -116,36 +151,37 @@ export class DeparturesCardsComponent implements OnInit {
     window.open(googleCalendarUrl, '_blank');
   }
 
-  getNormalizedLocation(location: string): string {
-    const locality = environment.localities.find((l) => l.key === location);
-    return locality ? locality.territoryPrefix : location;
-  }
-
   getTerritoryRoute(departure: Departure, territory: string): string {
-    return (
-      '../../../territorios/' +
-      this.getNormalizedLocation(departure.location) +
-      '-' +
-      territory.replace(/\D/g, '')
-    );
+    return territoryRoute(departure.location, territory);
   }
 
-  getTailwindColor(color: string): { bg: string; border: string; text: string } {
-    switch (color) {
-      case 'primary':
-        return { bg: 'bg-blue-600', border: 'border-blue-700', text: 'text-white' };
-      case 'success':
-        return { bg: 'bg-emerald-600', border: 'border-emerald-700', text: 'text-white' };
-      case 'warning':
-        return { bg: 'bg-amber-500', border: 'border-amber-600', text: 'text-white' };
-      case 'danger':
-        return { bg: 'bg-red-600', border: 'border-red-700', text: 'text-white' };
-      case 'info':
-        return { bg: 'bg-cyan-600', border: 'border-cyan-700', text: 'text-white' };
-      case 'secondary':
-        return { bg: 'bg-slate-600', border: 'border-slate-700', text: 'text-white' };
-      default:
-        return { bg: 'bg-slate-600', border: 'border-slate-700', text: 'text-white' };
-    }
+  getHeaderClasses(color: string): string {
+    return headerClassesFor(color);
+  }
+
+  getTimePillClasses(color: string): string {
+    return timePillClassesFor(color);
+  }
+
+  /** Today keeps the admin's header color; it is marked with a ring and the badge instead. */
+  cardClasses(departure: Departure): string {
+    const entrance = this.animateEntrance ? 'animate-[fadeInUp_0.5s_ease_backwards]' : '';
+    return this.badge(departure)
+      ? `${entrance} is-focus border-transparent ring-[3px] ring-primary shadow-lg`
+      : entrance;
+  }
+
+  isPast(dateString: string): boolean {
+    return isPastIsoDate(dateString);
+  }
+
+  /** A general departure shown on a group page: say so, or both groups look identical. */
+  isForAllGroups(departure: Departure): boolean {
+    return departure.group === 0 && this.group() !== 0;
+  }
+
+  /** True when the logged-in driver leads this departure. */
+  isMine(departure: Departure): boolean {
+    return !departure.isEvent && namesInclude(departure.driver, this.auth.driverName());
   }
 }

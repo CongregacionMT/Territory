@@ -1,11 +1,14 @@
 import {
   enableProdMode,
   importProvidersFrom,
+  inject,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
   LOCALE_ID,
 } from '@angular/core';
 import { environment } from './environments/environment';
+import { ThemeService } from './app/core/services/theme.service';
 import { provideFirebaseApp, initializeApp, getApp } from '@angular/fire/app';
 import { provideMessaging, getMessaging } from '@angular/fire/messaging';
 import { BrowserModule, bootstrapApplication } from '@angular/platform-browser';
@@ -32,6 +35,10 @@ bootstrapApplication(AppComponent, {
   providers: [
     provideZonelessChangeDetection(),
     provideBrowserGlobalErrorListeners(),
+    // Instantiate the theme before the first render so <html data-theme> is set immediately.
+    provideAppInitializer(() => {
+      inject(ThemeService);
+    }),
     importProvidersFrom(
       BrowserModule,
       ServiceWorkerModule.register('ngsw-worker.js', {

@@ -27,7 +27,7 @@ import {
   ValidationErrors,
 } from '@angular/forms';
 import { TerritoriesNumberData, TerritoryNumberData } from '@core/models/TerritoryNumberData';
-import { CardXlComponent } from '../../../../shared/components/card-xl/card-xl.component';
+import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 import { DatePipe, TitleCasePipe, NgClass } from '@angular/common';
 import { environment } from '@environments/environment';
 import { CardButtonsData } from '@core/models/CardButtonsData';
@@ -53,7 +53,7 @@ function addMonthsClamped(date: Date, months: number): Date {
   templateUrl: './assignment-record-page.component.html',
   styleUrls: ['./assignment-record-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardXlComponent, RouterLink, ReactiveFormsModule, DatePipe, TitleCasePipe, NgClass],
+  imports: [RouterLink, ReactiveFormsModule, DatePipe, TitleCasePipe, NgClass, IconComponent],
 })
 export class AssignmentRecordPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
@@ -74,18 +74,28 @@ export class AssignmentRecordPageComponent implements OnInit {
       .pipe(tap(() => this.spinner.cerrarSpinner())),
     { initialValue: [] },
   );
+  congregationName = environment.congregationName;
+  congregationKey = environment.congregationKey;
+  localitiesKeys = signal(environment.localities || []);
+  storageKey = signal('');
   cardConfirmation = signal<Card | null>(null);
   isCreationModalOpen = signal(false);
   formCard = signal<FormGroup>(this.createFormCard());
   territoryNumberOfLocalStorage = signal<TerritoriesNumberData>({});
   appleCount = signal<number>(0);
-  congregationName = environment.congregationName;
-  congregationKey = environment.congregationKey;
-  localitiesKeys = signal(environment.localities || []);
-  storageKey = signal('');
 
   // Números de territorio disponibles según localidad seleccionada
   availableTerritoryNumbers = signal<TerritoryNumberData[]>([]);
+
+  /** Not reviewed first; the rest keep the order they arrived in. */
+  cardsToReview = computed(() =>
+    [...this.allCardsReceived()].sort(
+      (a, b) => Number(!!a.revisionComplete) - Number(!!b.revisionComplete),
+    ),
+  );
+  pendingReviewCount = computed(
+    () => this.allCardsReceived().filter((card) => !card.revisionComplete).length,
+  );
 
   // Computed signals (opcional, para valores derivados)
   hasCardsReceived = computed(() => this.allCardsReceived().length > 0);
@@ -199,13 +209,7 @@ export class AssignmentRecordPageComponent implements OnInit {
   updateAvailableTerritories(): void {
     const location = String(this.formCard().get('location')?.value || '');
     const allNumbers = this.territoryNumberOfLocalStorage();
-
-    // Intentar hacer match: la clave del storage puede ser 'wheelwright', 'rural', etc.
-    const matchKey = Object.keys(allNumbers).find(
-      (k: string) =>
-        k.toLowerCase() === String(location).toLowerCase() ||
-        String(location).toLowerCase().includes(k.toLowerCase()),
-    );
+    const matchKey = this.resolveLocationKey(location, allNumbers);
 
     const territories: TerritoryNumberData[] = matchKey ? allNumbers[matchKey] : [];
     this.availableTerritoryNumbers.set(territories);
@@ -216,6 +220,37 @@ export class AssignmentRecordPageComponent implements OnInit {
     } else {
       this.formCard().get('territory')?.setValue(null);
     }
+  }
+
+  private resolveLocationKey(
+    location: string,
+    allNumbers: TerritoriesNumberData,
+  ): string | undefined {
+    const normalizedLocation = location.trim().toLowerCase();
+    if (!normalizedLocation) return undefined;
+
+    const availableKeys = Object.keys(allNumbers);
+    const findKey = (candidate: string): string | undefined =>
+      availableKeys.find((k) => k.toLowerCase() === candidate.toLowerCase());
+
+    if (normalizedLocation === this.congregationName.toLowerCase()) {
+      const key = findKey(this.congregationKey);
+      if (key) return key;
+    }
+
+    const localityMatch = this.localitiesKeys().find(
+      (loc) =>
+        loc.name?.toLowerCase() === normalizedLocation ||
+        loc.key?.toLowerCase() === normalizedLocation,
+    );
+    if (localityMatch?.key) {
+      const key = findKey(localityMatch.key);
+      if (key) return key;
+    }
+
+    return availableKeys.find(
+      (k) => k.toLowerCase() === normalizedLocation || normalizedLocation.includes(k.toLowerCase()),
+    );
   }
 
   @HostListener('document:keydown.escape')

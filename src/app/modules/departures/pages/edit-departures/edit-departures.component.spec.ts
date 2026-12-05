@@ -3,6 +3,7 @@ import { By } from '@angular/platform-browser';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { EMPTY, Observable, of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { DialogService } from '@core/services/dialog.service';
 import { TerritoryDataService } from '@core/services/territory-data.service';
 import { Departure, WeeklyDeparture } from '@core/models/Departures';
@@ -109,6 +110,27 @@ describe('EditDeparturesComponent', () => {
     expect(component.isCurrentWeek()).toBe(true);
     expect(territoryData['saveWeeklyDepartureKeepingCardStatus']).not.toHaveBeenCalled();
     expect(territoryData['postWeeklyDeparture']).not.toHaveBeenCalled();
+  });
+
+  describe('opening from Salidas', () => {
+    const openWith = async (semana: string): Promise<void> => {
+      TestBed.overrideProvider(ActivatedRoute, {
+        useValue: { snapshot: { queryParamMap: convertToParamMap({ semana }) } },
+      });
+      await create();
+    };
+
+    it('opens the week that was on screen', async () => {
+      await openWith(NEXT_WEEK);
+
+      expect(component.weekId()).toBe(NEXT_WEEK);
+    });
+
+    it('ignores anything that is not a date', async () => {
+      await openWith('cualquier-cosa');
+
+      expect(component.weekId()).toBe(CURRENT_WEEK);
+    });
   });
 
   describe('starting a new week', () => {

@@ -33,6 +33,13 @@ export class StatisticsPageComponent {
   readonly dataListFull = this.statsService.dataListFull;
   readonly summaryStats = this.statsService.summaryStats;
   readonly timeRange = this.statsService.timeRange;
+  readonly timeRanges = [
+    { value: 1, label: '1 mes' },
+    { value: 3, label: '3 meses' },
+    { value: 6, label: '6 meses' },
+    { value: 12, label: '1 año' },
+    { value: 120, label: 'Histórico' },
+  ];
   readonly personalTerritories = this.statsService.personalTerritories;
 
   // Local state for table sorting

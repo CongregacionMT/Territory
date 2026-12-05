@@ -1,10 +1,13 @@
 import { Routes } from '@angular/router';
+import { roleGuard } from '@core/guards/role.guard';
 
 export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'salidas' },
+  { path: 'home', redirectTo: 'salidas' },
   {
-    path: 'home',
-    loadChildren: () => import('./modules/home/home.routes').then((m) => m.ROUTES),
-    data: { breadcrumb: 'Home' },
+    path: 'mas',
+    loadChildren: () => import('./modules/more/more.routes').then((m) => m.ROUTES),
+    data: { breadcrumb: 'Más' },
   },
   {
     path: 'territorios',
@@ -23,17 +26,20 @@ export const routes: Routes = [
   },
   {
     path: 'registro-territorios',
+    canActivate: [roleGuard('admin')],
     loadChildren: () =>
       import('./modules/assignment-record/assignment-record.routes').then((m) => m.ROUTES),
     data: { breadcrumb: 'Registro' },
   },
   {
     path: 'statistics',
+    canActivate: [roleGuard('admin')],
     loadChildren: () => import('./modules/statistics/statistics.routes').then((m) => m.ROUTES),
     data: { scrollPositionRestoration: 'top', breadcrumb: 'Estadísticas' },
   },
   {
     path: 'campaign',
+    canActivate: [roleGuard('admin')],
     loadChildren: () => import('./modules/campaign/campaign.routes').then((m) => m.ROUTES),
     data: { scrollPositionRestoration: 'top', breadcrumb: 'Campaña' },
   },
@@ -45,11 +51,13 @@ export const routes: Routes = [
   },
   {
     path: 'usuarios',
+    canActivate: [roleGuard('admin')],
     loadChildren: () => import('./modules/users/users.routes').then((m) => m.routes),
     data: { breadcrumb: 'Usuarios' },
   },
   {
     path: 'mis-tarjetas',
+    canActivate: [roleGuard('driver')],
     loadChildren: () =>
       import('./modules/driver-dashboard/driver-dashboard.routes').then(
         (m) => m.DRIVER_DASHBOARD_ROUTES,
@@ -63,6 +71,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: 'home',
+    redirectTo: 'salidas',
   },
 ];

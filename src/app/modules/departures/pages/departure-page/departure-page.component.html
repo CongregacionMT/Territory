@@ -1,164 +1,177 @@
 <div class="container mx-auto px-4 py-6 max-w-5xl">
 
-  <div class="flex flex-col items-center mb-6 mt-2">
-    <!-- Header Titles -->
-    <div class="flex flex-col items-center gap-1.5 mb-6 text-center">
-      <h1 class="text-3xl md:text-4xl font-bold text-white tracking-tight m-0 leading-tight">Salidas a predicar</h1>
-      @if (titleGroup()) {
-        <h2 class="text-cyan-400 font-bold text-2xl md:text-3xl m-0 leading-tight">{{ titleGroup() }}</h2>
-      }
-    </div>
+  <h1 class="m-0 mt-2 mb-4 text-center text-3xl md:text-4xl font-bold tracking-tight leading-tight text-content">
+    Salidas a predicar
+  </h1>
 
-    <!-- Week Selector Navigation & History Trigger -->
-    <div class="bg-slate-800 rounded-[2rem] p-2 flex items-center justify-between w-full max-w-[36rem] mx-auto shadow-sm border border-slate-700 mb-2">
-      
-      <!-- Previous Week Button -->
+  <!-- Admins fix a departure from where they notice it -->
+  @if (isAdmin()) {
+    <div class="flex justify-center mb-4">
+      <a
+        routerLink="/salidas/editar"
+        [queryParams]="{ semana: selectedWeekId() }"
+        class="inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-xl border border-primary/50 bg-primary/10 text-primary font-semibold no-underline hover:bg-primary/20"
+      >
+        <app-icon name="edit" small />Editar salidas
+      </a>
+    </div>
+  }
+
+  <!-- Groups: always visible (sticky), the one shown is filled, the others are one tap away -->
+  @if (groupOptions().length > 1) {
+    <nav
+      aria-label="Grupos"
+      class="sticky top-0 z-30 -mx-4 px-4 py-2 mb-4 bg-surface/95 backdrop-blur-sm"
+    >
+      <div
+        class="grid gap-1.5 w-full max-w-xl mx-auto p-1.5 rounded-[22px] bg-surface-2 border border-outline/30"
+        [style.grid-template-columns]="'repeat(' + groupColumns() + ', minmax(0, 1fr))'"
+      >
+        @for (group of groupOptions(); track group.number) {
+          <a
+            [routerLink]="['/salidas', 'grupo', group.number]"
+            [replaceUrl]="true"
+            [attr.aria-current]="group.number === currentGroup() ? 'page' : null"
+            class="flex items-center justify-center gap-2 min-h-14 px-2 rounded-2xl text-xl font-bold no-underline transition-colors"
+            [class]="group.number === currentGroup()
+              ? 'bg-primary text-primary-on shadow-md'
+              : 'bg-transparent text-content-muted hover:bg-surface-3 hover:text-content'"
+          >
+            @if (group.number === currentGroup()) {
+              <app-icon name="check" />
+            }
+            {{ group.name }}
+          </a>
+        }
+      </div>
+    </nav>
+  }
+
+  <div class="flex flex-col items-center mb-6">
+
+    <!-- The driver's own next departure, before anything else -->
+    <app-my-next-departure class="block w-full max-w-xl mb-4" />
+
+    <!-- Week selector -->
+    <div class="flex items-center gap-1.5 p-1.5 w-full max-w-xl rounded-[22px] bg-surface-2 border border-outline/30">
       <button
         type="button"
-        class="w-14 h-14 md:w-16 md:h-16 flex-shrink-0 bg-sky-700 hover:bg-sky-600 rounded-[1.25rem] flex items-center justify-center text-white cursor-pointer select-none transition-transform hover:scale-105 active:scale-95 shadow-sm"
+        class="flex items-center justify-center w-[52px] h-[52px] shrink-0 rounded-2xl bg-primary text-primary-on border-0 cursor-pointer"
         (click)="navigateWeek(-1)"
-        title="Semana anterior"
         aria-label="Semana anterior"
       >
-        <img
-          src="assets/icons/ui/mdi-chevron-left-white.svg"
-          width="32"
-          height="32"
-          alt="Anterior"
-        />
+        <app-icon name="left" />
       </button>
 
-      <!-- Date Display (Clickable for History) -->
       <button
         type="button"
-        class="flex flex-col items-center justify-center flex-1 px-2 py-1 cursor-pointer select-none group"
+        class="flex flex-col items-center justify-center flex-1 min-w-0 min-h-[52px] bg-transparent border-0 text-content cursor-pointer"
         (click)="showHistory.set(true)"
-        title="Ver historial de semanas"
+        aria-haspopup="dialog"
       >
-        <h2 class="text-base md:text-[1.35rem] font-extrabold text-slate-100 m-0 leading-tight tracking-tight group-hover:text-sky-400 transition-colors text-center">
-          {{ getFormattedDate(selectedWeekId()) }}
-        </h2>
-        
+        <span class="text-lg font-bold leading-tight tabular-nums">
+          <span class="sm:hidden">{{ getShortDate(selectedWeekId()) }}</span>
+          <span class="hidden sm:inline">{{ getFormattedDate(selectedWeekId()) }}</span>
+        </span>
         @if (getRelativeWeekInfo(); as relInfo) {
-          <span class="text-sm md:text-base text-slate-400 font-medium mt-1 group-hover:text-slate-300 transition-colors">
-            {{ relInfo.label }}
-          </span>
+          <span class="text-sm font-medium text-content-muted">{{ relInfo.label }}</span>
         }
+        <span class="sr-only">Elegir otra semana</span>
       </button>
 
-      <!-- Next Week Button -->
       <button
         type="button"
-        class="w-14 h-14 md:w-16 md:h-16 flex-shrink-0 bg-sky-700 hover:bg-sky-600 rounded-[1.25rem] flex items-center justify-center text-white cursor-pointer select-none transition-transform hover:scale-105 active:scale-95 shadow-sm"
+        class="flex items-center justify-center w-[52px] h-[52px] shrink-0 rounded-2xl bg-primary text-primary-on border-0 cursor-pointer"
         (click)="navigateWeek(1)"
-        title="Semana siguiente"
         aria-label="Semana siguiente"
       >
-        <img
-          src="assets/icons/ui/mdi-chevron-right-white.svg"
-          width="32"
-          height="32"
-          alt="Siguiente"
-        />
+        <app-icon name="right" />
       </button>
     </div>
 
-    <!-- History Modal -->
+    <!-- History modal -->
     @if (showHistory()) {
-      <!-- Backdrop -->
-      <div 
-        class="fixed inset-0 bg-black/75 z-[1040] cursor-pointer backdrop-blur-sm"
+      <button
+        type="button"
+        tabindex="-1"
+        aria-label="Cerrar historial"
+        class="fixed inset-0 w-full h-full border-0 p-0 bg-black/70 z-[1040] cursor-pointer"
         (click)="showHistory.set(false)"
-      ></div>
+      ></button>
 
-      <!-- Modal Content -->
-      <div class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1050] w-[92%] max-w-md text-left">
-        <div class="bg-slate-800 rounded-2xl shadow-2xl border border-slate-700 overflow-hidden">
-          
-          <!-- Modal Header -->
-          <div class="px-6 pt-5 pb-3 bg-slate-800/90 border-b border-slate-700 flex justify-between items-center">
-            <h5 class="text-lg font-bold text-white flex items-center gap-2 m-0">
-              <img src="assets/icons/ui/mdi-history-93c5fd.svg" width="22" height="22" alt="History" />
-              Historial de semanas
-            </h5>
-            <button
-              type="button"
-              class="text-slate-400 hover:text-white transition-colors cursor-pointer p-1 rounded-lg hover:bg-slate-700"
-              (click)="showHistory.set(false)"
-              aria-label="Cerrar"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </button>
-          </div>
+      <div
+        class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[1050] w-[92%] max-w-md text-left rounded-2xl bg-surface-2 border border-outline/30 shadow-2xl overflow-hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="history-title"
+      >
+        <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3 border-b border-outline/30">
+          <h2 id="history-title" class="m-0 text-lg font-bold text-content">Historial de semanas</h2>
+          <button
+            type="button"
+            class="flex items-center justify-center w-11 h-11 -mr-2 border-0 rounded-xl bg-transparent text-content-muted hover:bg-surface-3 cursor-pointer"
+            (click)="showHistory.set(false)"
+            aria-label="Cerrar"
+          >
+            <span class="text-2xl leading-none" aria-hidden="true">&times;</span>
+          </button>
+        </div>
 
-          <!-- Modal Body -->
-          <div class="p-5 max-h-[65vh] overflow-y-auto flex flex-col gap-4">
-            
-            <!-- Semana actual -->
-            <button 
-              type="button"
-              class="w-full text-left p-3.5 rounded-xl flex items-center gap-3 transition-all cursor-pointer border"
-              [ngClass]="isCurrentWeek() ? 'bg-blue-900/40 border-blue-500/60 text-blue-100 shadow-md' : 'bg-slate-700/40 border-slate-600/50 hover:bg-slate-700 text-slate-200'"
-              (click)="selectWeek('actual')"
-            >
-              <span class="text-2xl shrink-0">📅</span>
-              <div class="flex-1 min-w-0">
-                <div class="font-bold text-sm md:text-base">Semana actual</div>
-                <div class="text-xs text-slate-400 mt-0.5">Volver a la semana en curso</div>
+        <div class="p-4 max-h-[65vh] overflow-y-auto flex flex-col gap-4">
+          <button
+            type="button"
+            class="w-full min-h-14 text-left px-4 rounded-xl flex items-center gap-3 cursor-pointer border"
+            [ngClass]="isCurrentWeek() ? 'bg-primary/15 border-primary text-content' : 'bg-surface border-outline/30 text-content hover:bg-surface-3'"
+            (click)="selectWeek('actual')"
+          >
+            <app-icon name="calendar" class="text-primary" />
+            <span class="flex-1 min-w-0">
+              <span class="block font-bold">Semana actual</span>
+              <span class="block text-sm text-content-muted">Volver a la semana en curso</span>
+            </span>
+          </button>
+
+          @if (futureWeeks().length > 0) {
+            <section aria-labelledby="future-title">
+              <h3 id="future-title" class="m-0 mb-2 px-1 text-xs font-bold uppercase tracking-wider text-success">Próximas semanas</h3>
+              <div class="flex flex-col gap-2">
+                @for (week of futureWeeks(); track week.id) {
+                  <button
+                    type="button"
+                    class="w-full min-h-11 text-left px-4 rounded-xl font-medium cursor-pointer border"
+                    [ngClass]="selectedWeekId() === week.id ? 'bg-success/15 border-success text-content' : 'bg-surface border-outline/30 text-content hover:bg-surface-3'"
+                    (click)="selectWeek(week.id ? week.id : 'actual')"
+                  >
+                    {{ getFormattedDate(week.weekId) }}
+                  </button>
+                }
               </div>
-            </button>
+            </section>
+          }
 
-            <!-- Próximas semanas -->
-            @if (futureWeeks().length > 0) {
-              <div>
-                <div class="px-1 mb-2 flex items-center gap-1.5">
-                  <img src="assets/icons/ui/mdi-calendar-arrow-right-4ade80.svg" width="16" height="16" alt="Future">
-                  <h6 class="text-green-400 text-xs font-bold uppercase tracking-wider m-0">Próximas semanas</h6>
-                </div>
-                <div class="flex flex-col gap-2">
-                  @for (week of futureWeeks(); track week.id) {
-                    <button 
-                      type="button"
-                      class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-sm transition-all cursor-pointer border"
-                      [ngClass]="selectedWeekId() === week.id ? 'bg-green-600 border-green-500 text-white shadow-md' : 'bg-slate-700/40 border-slate-600/40 hover:bg-slate-700 text-green-300'"
-                      (click)="selectWeek(week.id ? week.id : 'actual')"
-                    >
-                      {{ getFormattedDate(week.weekId) }}
-                    </button>
-                  }
-                </div>
+          @if (pastWeeks().length > 0) {
+            <section aria-labelledby="past-title">
+              <h3 id="past-title" class="m-0 mb-2 px-1 text-xs font-bold uppercase tracking-wider text-content-muted">Historial anterior</h3>
+              <div class="flex flex-col gap-2">
+                @for (week of pastWeeks(); track week.id) {
+                  <button
+                    type="button"
+                    class="w-full min-h-11 text-left px-4 rounded-xl font-medium cursor-pointer border"
+                    [ngClass]="selectedWeekId() === week.id ? 'bg-primary/15 border-primary text-content' : 'bg-surface border-outline/30 text-content-muted hover:bg-surface-3'"
+                    (click)="selectWeek(week.id ? week.id : 'actual')"
+                  >
+                    {{ getFormattedDate(week.weekId) }}
+                  </button>
+                }
               </div>
-            }
+            </section>
+          }
 
-            <!-- Historial anterior -->
-            @if (pastWeeks().length > 0) {
-              <div>
-                <div class="px-1 mb-2 flex items-center gap-1.5">
-                  <img src="assets/icons/ui/mdi-history-9ca3af.svg" width="16" height="16" alt="Past">
-                  <h6 class="text-slate-400 text-xs font-bold uppercase tracking-wider m-0">Historial anterior</h6>
-                </div>
-                <div class="flex flex-col gap-2">
-                  @for (week of pastWeeks(); track week.id) {
-                    <button 
-                      type="button"
-                      class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-sm transition-all cursor-pointer border"
-                      [ngClass]="selectedWeekId() === week.id ? 'bg-blue-600 border-blue-500 text-white shadow-md' : 'bg-slate-700/30 border-slate-600/30 hover:bg-slate-700 text-slate-300'"
-                      (click)="selectWeek(week.id ? week.id : 'actual')"
-                    >
-                      {{ getFormattedDate(week.weekId) }}
-                    </button>
-                  }
-                </div>
-              </div>
-            }
-
-            @if (futureWeeks().length === 0 && pastWeeks().length === 0) {
-              <div class="text-center text-slate-400 p-6 border border-dashed border-slate-700 rounded-xl">
-                <span class="text-sm">No hay historial disponible</span>
-              </div>
-            }
-
-          </div>
+          @if (futureWeeks().length === 0 && pastWeeks().length === 0) {
+            <div class="text-center text-content-muted p-6 border border-dashed border-outline rounded-xl">
+              <span class="text-sm">No hay historial disponible</span>
+            </div>
+          }
         </div>
       </div>
     }
@@ -166,19 +179,10 @@
 
   <!-- Departures List or Empty State -->
   @if (departures$() === undefined) {
-    <!-- Skeleton Loaders for Departures -->
-    <div class="mb-10 flex flex-col gap-4 max-w-4xl mx-auto">
+    <!-- Skeleton loaders -->
+    <div class="mb-10 flex flex-col gap-4 max-w-4xl mx-auto" aria-hidden="true">
       @for (i of [1, 2, 3]; track i) {
-        <div class="w-full bg-slate-800/80 rounded-2xl p-4 md:p-6 shadow-md border border-slate-700/50 flex flex-col md:flex-row gap-4 animate-pulse">
-          <!-- Left info skeleton -->
-          <div class="flex flex-col flex-1 gap-3">
-            <div class="w-3/4 h-6 rounded bg-slate-700/50"></div>
-            <div class="w-1/2 h-4 rounded bg-slate-700/50"></div>
-            <div class="w-1/3 h-4 rounded bg-slate-700/50 mt-2"></div>
-          </div>
-          <!-- Right action skeleton -->
-          <div class="w-full md:w-32 h-12 rounded-xl bg-slate-700/50 self-end md:self-center"></div>
-        </div>
+        <div class="h-[140px] rounded-[18px] bg-surface-3 animate-pulse"></div>
       }
     </div>
   } @else if (departures$()!.length > 0) {
@@ -186,6 +190,7 @@
       <app-departures-cards
         [departures]="departures$()!"
         [weekId]="selectedWeekId()"
+        [group]="currentGroup()"
       ></app-departures-cards>
     </div>
   } @else {
@@ -252,20 +257,21 @@
     </div>
   }
 
-  <!-- Link to Publishers list button -->
-  <div class="flex justify-center my-8">
-    <button
-      class="inline-flex items-center justify-center gap-3 px-8 py-3.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-base md:text-lg font-semibold transition-all shadow-lg hover:shadow-blue-500/20 active:scale-95 cursor-pointer"
+  <!-- Publishers list and printing -->
+  <div class="flex flex-wrap justify-center gap-3 my-8">
+    <a
       routerLink="/salidas/publicadores"
+      class="inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-xl border border-outline text-content font-medium no-underline"
     >
-      <img
-        src="assets/icons/ui/mdi-account-group-white.svg"
-        width="24"
-        height="24"
-        alt="Users"
-      />
-      <span>Lista de publicadores</span>
-    </button>
+      <app-icon name="users" small />Lista de publicadores
+    </a>
+    <a
+      routerLink="/salidas"
+      [queryParams]="{ imprimir: 1 }"
+      class="inline-flex items-center justify-center gap-2 min-h-12 px-6 rounded-xl border border-outline text-content font-medium no-underline"
+    >
+      <app-icon name="download" small />Imprimir salidas
+    </a>
   </div>
 
 </div>

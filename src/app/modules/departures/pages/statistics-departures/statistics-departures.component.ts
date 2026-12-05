@@ -1,6 +1,5 @@
 import { Component, inject, ChangeDetectionStrategy, computed } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { TerritoryDataService } from '@core/services/territory-data.service';
 import { WeeklyDeparture } from '@core/models/Departures';
 import { SpinnerService } from '@core/services/spinner.service';
@@ -10,7 +9,7 @@ import { of } from 'rxjs';
 
 @Component({
   selector: 'app-statistics-departures',
-  imports: [RouterLink],
+  imports: [],
   templateUrl: './statistics-departures.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./statistics-departures.component.scss'],

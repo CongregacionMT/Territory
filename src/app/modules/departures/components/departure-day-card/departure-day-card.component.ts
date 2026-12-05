@@ -11,13 +11,14 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormArray, FormControl, FormGroup } from '@angular/forms';
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { User } from '@core/models/User';
 import { LocalityConfig } from '@core/models/LocalityData';
 import { MeetingPoint } from '@core/models/MeetingPoint';
 import { getCardStatusLabel } from '@shared/utils/departure-card.utils';
 import { DEPARTURE_COLOR_OPTIONS, normalizeDepartureColor } from '@shared/utils/departure-colors';
 import { formatDepartureTitle } from '@shared/utils/departure-format.utils';
+import { TimeInputDirective } from '@shared/directives/time-input.directive';
 
 export interface SuggestionChip {
   territory: string;
@@ -33,6 +34,7 @@ const LABEL_CLASS = 'text-sm font-bold text-slate-300';
   selector: 'app-departure-day-card',
   templateUrl: './departure-day-card.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, TimeInputDirective],
   host: {
     class: 'block',
     '(document:click)': 'onDocumentClick($event)',
@@ -90,6 +92,10 @@ export class DepartureDayCardComponent {
 
   get scheduleValue(): string {
     return String(this.dayFormGroup().get('schedule')?.value ?? '');
+  }
+
+  get scheduleControl(): FormControl<string> {
+    return this.dayFormGroup().get('schedule') as FormControl<string>;
   }
 
   get locationValue(): string {

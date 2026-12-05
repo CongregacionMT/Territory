@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { unsavedChangesGuard } from '@core/guards/unsaved-changes.guard';
+import { roleGuard } from '@core/guards/role.guard';
 
 export const ROUTES: Routes = [
   {
@@ -15,6 +16,7 @@ export const ROUTES: Routes = [
       },
       {
         path: 'editar',
+        canActivate: [roleGuard('admin')],
         loadComponent: () =>
           import('./pages/edit-departures/edit-departures.component').then(
             (m) => m.EditDeparturesComponent,
@@ -24,6 +26,7 @@ export const ROUTES: Routes = [
       },
       {
         path: 'gestion-publicadores',
+        canActivate: [roleGuard('admin')],
         loadComponent: () =>
           import('./pages/manage-publishers/manage-publishers.component').then(
             (m) => m.ManagePublishersComponent,
@@ -36,7 +39,7 @@ export const ROUTES: Routes = [
           import('./pages/departure-page/departure-page.component').then(
             (m) => m.DeparturePageComponent,
           ),
-        data: { breadcrumb: 'Grupo', preload: true },
+        data: { preload: true },
       },
       {
         path: 'publicadores',
@@ -48,6 +51,7 @@ export const ROUTES: Routes = [
       },
       {
         path: 'estadisticas',
+        canActivate: [roleGuard('admin')],
         loadComponent: () =>
           import('./pages/statistics-departures/statistics-departures.component').then(
             (m) => m.StatisticsDeparturesComponent,

@@ -38,7 +38,7 @@ describe('DepartureDayCardComponent', () => {
   });
 
   it('titles the card with the full date and time', () => {
-    expect(component.title).toBe('Martes 10 nov · 18:30');
+    expect(component.title).toBe('Martes 10 nov (tarde) · 18:30');
     expect(fixture.nativeElement.querySelector('h3').textContent).toContain('Martes 10 nov');
   });
 

@@ -5,6 +5,7 @@ import {
   ChangeDetectionStrategy,
   DestroyRef,
   signal,
+  computed,
 } from '@angular/core';
 import { TerritoryDataService } from '@core/services/territory-data.service';
 import { CardService } from '@core/services/card.service';
@@ -13,19 +14,20 @@ import { SpinnerService } from '@core/services/spinner.service';
 import { TerritoriesNumberData } from '@core/models/TerritoryNumberData';
 import { LocalityData } from '@core/models/LocalityData';
 import { MapData } from '@core/models/MapData';
-import { CardXlComponent } from '../../../../shared/components/card-xl/card-xl.component';
 import { RouterLink } from '@angular/router';
-import { CardSComponent } from '../../../../shared/components/card-s/card-s.component';
+import { IconComponent } from '../../../../shared/ui/icon/icon.component';
+import { MyNextDepartureComponent } from '../../../../shared/components/my-next-departure/my-next-departure.component';
 import { environment } from '@environments/environment';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@core/services/auth.service';
+import { OfflinePackService } from '@core/services/offline-pack.service';
 
 @Component({
   selector: 'app-territory-page',
   templateUrl: './territory-page.component.html',
   styleUrls: ['./territory-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CardXlComponent, RouterLink, CardSComponent],
+  imports: [RouterLink, IconComponent, MyNextDepartureComponent],
 })
 export class TerritoryPageComponent implements OnInit {
   private readonly territorieDataService = inject(TerritoryDataService);
@@ -37,6 +39,24 @@ export class TerritoryPageComponent implements OnInit {
   public localitiesWithTerritories = signal<LocalityData[]>([]);
 
   public authService = inject(AuthService);
+  private readonly offlinePack = inject(OfflinePackService);
+
+  /** Locality whose numbers are listed; the first one until the person picks another. */
+  private readonly pickedLocality = signal<string | null>(null);
+  /** Text typed in the search box: only the digits matter. */
+  readonly query = signal('');
+
+  readonly selectedLocality = computed<LocalityData | undefined>(() => {
+    const localities = this.localitiesWithTerritories();
+    return localities.find((l) => l.key === this.pickedLocality()) ?? localities[0];
+  });
+
+  /** Numbers of the selected locality that match the search. */
+  readonly visibleTerritories = computed(() => {
+    const digits = this.query().replaceAll(/\D/g, '');
+    const territories = this.selectedLocality()?.territories ?? [];
+    return digits ? territories.filter((t) => String(t.territorio).includes(digits)) : territories;
+  });
 
   isAdmin = this.authService.isAdmin;
   isDriver = this.authService.isDriver;
@@ -53,7 +73,18 @@ export class TerritoryPageComponent implements OnInit {
   }[] = environment.localities || [];
   constructor() {}
 
+  selectLocality(key: string): void {
+    this.pickedLocality.set(key);
+    this.query.set('');
+  }
+
+  onSearch(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+  }
+
   ngOnInit(): void {
+    // Drivers open this list before going out: leave the maps ready on the phone.
+    if (this.authService.isDriver()) this.offlinePack.ensureDownloaded();
     // Cargar mapas de localidades desde Firebase (ya vienen con links correctos)
     if (!sessionStorage.getItem('territorioMaps')) {
       this.spinner.cargarSpinner();

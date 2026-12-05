@@ -66,12 +66,21 @@ export class ModalComponent {
     '¡Gracias por animar a los publicadores hoy!',
   ];
 
-  openModal(): void {
-    const randomIndex = Math.floor(Math.random() * this.encouragingMessages.length);
-    this.currentMessage.set(this.encouragingMessages[randomIndex]);
+  /** The card was saved on the device and will be sent when there is internet. */
+  pendingSync = signal(false);
+
+  private pickRandom<T>(items: readonly T[]): T {
+    const buffer = new Uint32Array(1);
+    crypto.getRandomValues(buffer);
+    return items[buffer[0] % items.length];
+  }
+
+  openModal(pendingSync = false): void {
+    this.pendingSync.set(pendingSync);
+    this.currentMessage.set(this.pickRandom(this.encouragingMessages));
 
     const animations: Array<'confetti' | 'check' | 'levelup'> = ['confetti', 'check', 'levelup'];
-    const randomAnim = animations[Math.floor(Math.random() * animations.length)];
+    const randomAnim = this.pickRandom(animations);
     this.currentAnimation.set(randomAnim);
 
     if (randomAnim === 'confetti') {
@@ -94,6 +103,6 @@ export class ModalComponent {
     this.isOpen.set(false);
     document.body.style.overflow = '';
     // Redirigir como lo hacía el evento hidden.bs.modal original
-    await this.router.navigate(['home']);
+    await this.router.navigate(['salidas']);
   }
 }

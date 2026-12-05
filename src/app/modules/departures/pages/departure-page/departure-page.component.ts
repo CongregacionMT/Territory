@@ -9,27 +9,58 @@ import {
 import { FormControl, FormsModule } from '@angular/forms';
 import { DeparturesStoreService } from '@core/services/departures-store.service';
 import { NetworkService } from '@core/services/network.service';
+import { AuthService } from '@core/services/auth.service';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { WeeklyDeparture } from '@core/models/Departures';
 import { NgClass } from '@angular/common';
 import { DeparturesCardsComponent } from '../../../../shared/components/departures-cards/departures-cards.component';
-import { formatWeekRange, getMonday, getWeekId } from '@shared/utils/date-utils';
+import {
+  formatWeekRange,
+  formatWeekRangeShort,
+  getMonday,
+  getWeekId,
+} from '@shared/utils/date-utils';
+import { IconComponent } from '../../../../shared/ui/icon/icon.component';
+import { LastGroupService } from '../../services/last-group.service';
+import { groupOptions } from '../../utils/group-options';
+import { MyNextDepartureComponent } from '../../../../shared/components/my-next-departure/my-next-departure.component';
 
 @Component({
   selector: 'app-departure-page',
   templateUrl: './departure-page.component.html',
   styleUrls: ['./departure-page.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DeparturesCardsComponent, RouterLink, NgClass, FormsModule],
+  imports: [
+    DeparturesCardsComponent,
+    RouterLink,
+    NgClass,
+    FormsModule,
+    IconComponent,
+    MyNextDepartureComponent,
+  ],
 })
 export class DeparturePageComponent {
   private readonly departuresStore = inject(DeparturesStoreService);
   private readonly rutaActiva = inject(ActivatedRoute);
+  private readonly lastGroup = inject(LastGroupService);
   public networkService = inject(NetworkService);
+  protected readonly isAdmin = inject(AuthService).isAdmin;
 
-  // Simple state
-  numberGroup: Record<string, string> | string = '0';
-  titleGroup = signal('');
+  /** Group in the URL ("grupo/2"), kept live: switching group reuses this page and keeps the week. */
+  private readonly groupParam = toSignal(
+    this.rutaActiva.paramMap.pipe(map((params) => params.get('number'))),
+    { initialValue: (this.rutaActiva.snapshot.params['number'] as string | undefined) ?? null },
+  );
+  /** Group being shown; 0 = general departures. */
+  readonly currentGroup = computed(() => Number(this.groupParam() ?? 0) || 0);
+  /** Every group, always on screen, so it is obvious which one is shown and switching is one tap. */
+  readonly groupOptions = computed(() => groupOptions(this.departuresStore.groups()));
+  readonly groupColumns = computed(() => {
+    const count = this.groupOptions().length;
+    return count === 4 ? 2 : Math.min(count, 3);
+  });
 
   dateDeparture = new FormControl(getWeekId(new Date()));
   showHistory = signal(false);
@@ -83,10 +114,11 @@ export class DeparturePageComponent {
 
   constructor() {
     this.departuresStore.connect();
-    this.numberGroup = this.rutaActiva.snapshot.params;
-    if (this.numberGroup['number'] && this.numberGroup['number'] !== '0') {
-      this.titleGroup.set(`(Grupo ${this.numberGroup['number']})`);
-    }
+    // Salidas opens on the group last looked at on this phone.
+    effect(() => {
+      const group = this.groupParam();
+      if (group) this.lastGroup.set(group);
+    });
 
     // Effect to keep FormControl in sync with signal for HTML compatibility
     effect(() => {
@@ -117,6 +149,10 @@ export class DeparturePageComponent {
 
   getFormattedDate(date: string): string {
     return formatWeekRange(date);
+  }
+
+  getShortDate(date: string): string {
+    return formatWeekRangeShort(date);
   }
 
   navigateWeek(direction: number): void {

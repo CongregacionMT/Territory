@@ -1,0 +1,131 @@
+<div class="container mx-auto px-4 py-6 max-w-2xl flex flex-col gap-6">
+  <header class="flex items-center gap-3">
+    <div class="flex-1 min-w-0">
+      <h1 class="m-0 text-3xl font-bold text-content">Más</h1>
+      <p class="m-0 text-content-muted">Congregación {{ congregationName }}</p>
+    </div>
+    @if (auth.isAdmin()) {
+      <span class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[13px] font-medium bg-primary/15 text-primary">
+        <app-icon name="shield" small />Administrador
+      </span>
+    } @else if (auth.isDriver()) {
+      <span class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[13px] font-medium bg-success/15 text-success">
+        <app-icon name="user" small />Conductor
+      </span>
+    }
+  </header>
+
+  @if (auth.isDriver()) {
+    <p class="m-0 text-lg text-content">
+      Hola, <strong>{{ auth.driverName() | titlecase }}</strong>
+    </p>
+  }
+
+  @if (auth.isAdmin()) {
+    <section aria-labelledby="admin-title" class="flex flex-col gap-4">
+      <h2 id="admin-title" class="m-0 text-xs font-medium uppercase tracking-wider text-content-muted">
+        Administración
+      </h2>
+      @for (group of adminMenu; track group.title) {
+        <div class="flex flex-col gap-2" role="group" [attr.aria-label]="group.title">
+          <h3 class="m-0 px-1 text-base font-bold text-content">{{ group.title }}</h3>
+          @for (link of group.links; track link.route) {
+            <a
+              [routerLink]="link.route"
+              class="flex items-center gap-3.5 min-h-[52px] px-3.5 rounded-2xl bg-surface-2 border border-outline/30 text-content no-underline hover:bg-surface-3"
+            >
+              <app-icon [name]="link.icon" class="text-content-muted" />
+              <span class="flex-1 font-medium">{{ link.label }}</span>
+              @if (link.showsReviews && pendingReviews() > 0) {
+                <span class="inline-flex items-center h-7 px-2.5 rounded-full bg-amber-400 text-slate-900 text-[13px] font-bold whitespace-nowrap">
+                  {{ pendingReviews() }} por revisar
+                </span>
+              }
+              <app-icon name="right" small class="text-content-muted" />
+            </a>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <a
+    routerLink="/mas/mapas"
+    class="flex items-center gap-3.5 min-h-[60px] px-3.5 rounded-2xl bg-surface-2 border border-outline/30 text-content no-underline hover:bg-surface-3"
+  >
+    <app-icon name="cloud" [class]="pack.isReady() ? 'text-success' : 'text-content-muted'" />
+    <span class="flex-1 min-w-0">
+      <span class="block font-medium">Mapas sin conexión</span>
+      <span class="block text-sm text-content-muted">{{ mapsStatusLabel() }}</span>
+    </span>
+    @if (pack.status() === 'update-available') {
+      <span class="inline-flex items-center h-6 px-2 rounded-full bg-primary/15 text-primary text-xs font-bold">Nueva</span>
+    }
+    <app-icon name="right" small class="text-content-muted" />
+  </a>
+
+  <section aria-labelledby="theme-title" class="flex flex-col gap-2">
+    <h2 id="theme-title" class="m-0 text-xs font-medium uppercase tracking-wider text-content-muted">
+      Apariencia
+    </h2>
+    <div class="flex p-1 gap-1 rounded-2xl bg-surface-3" role="radiogroup" aria-label="Tema de la app">
+      @for (option of themeOptions; track option.value) {
+        <button
+          type="button"
+          role="radio"
+          class="flex-1 min-h-12 px-2 rounded-xl border-0 text-base font-medium cursor-pointer"
+          [class]="theme.preference() === option.value ? 'bg-surface-2 text-content shadow-sm' : 'bg-transparent text-content-muted'"
+          [attr.aria-checked]="theme.preference() === option.value"
+          (click)="theme.setPreference(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <section aria-labelledby="account-title" class="flex flex-col gap-2">
+    <h2 id="account-title" class="m-0 text-xs font-medium uppercase tracking-wider text-content-muted">
+      Tu cuenta y la app
+    </h2>
+
+    @if (auth.showLoginButton()) {
+      <a
+        routerLink="/auth"
+        class="inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-xl bg-primary text-primary-on font-medium no-underline"
+      >
+        <app-icon name="login" small />Iniciar sesión
+      </a>
+    } @else {
+      <button
+        type="button"
+        class="inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-xl border border-outline text-content font-medium bg-transparent cursor-pointer"
+        (click)="enableNotifications()"
+      >
+        <app-icon name="bell" small />Notificarme de nuevas salidas
+      </button>
+    }
+
+    @if (pwa.showInstallButton()) {
+      <button
+        type="button"
+        class="inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-xl border border-outline text-content font-medium bg-transparent cursor-pointer"
+        (click)="pwa.installPWA()"
+      >
+        <app-icon name="download" small />Instalar la app
+      </button>
+    }
+
+    @if (!auth.showLoginButton()) {
+      <button
+        type="button"
+        class="inline-flex items-center justify-center gap-2 min-h-12 px-5 rounded-xl border border-danger/50 text-danger font-medium bg-transparent cursor-pointer"
+        (click)="auth.logout()"
+      >
+        <app-icon name="logout" small />Cerrar sesión
+      </button>
+    }
+  </section>
+
+  <p class="m-0 text-center text-xs text-content-muted">Versión {{ appVersion }}</p>
+</div>

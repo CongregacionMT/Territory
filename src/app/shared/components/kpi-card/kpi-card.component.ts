@@ -11,6 +11,6 @@ export class KpiCardComponent {
   value = input.required<string | number>();
   total = input<string | number>();
   icon = input<string>(); // SVG path or generic icon name
-  colorClass = input<string>('text-sky-500');
-  bgClass = input<string>('bg-sky-500/10');
+  colorClass = input<string>('text-primary');
+  bgClass = input<string>('bg-primary/15');
 }

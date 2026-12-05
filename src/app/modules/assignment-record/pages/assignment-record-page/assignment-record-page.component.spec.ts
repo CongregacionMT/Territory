@@ -4,22 +4,10 @@ import { Card } from '@core/models/Card';
 import { TerritoryDataService } from '@core/services/territory-data.service';
 import { CardService } from '@core/services/card.service';
 import { SpinnerService } from '@core/services/spinner.service';
-import { CardXlComponent } from '../../../../shared/components/card-xl/card-xl.component';
 import { ReactiveFormsModule } from '@angular/forms';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { of } from 'rxjs';
-import { Component, Input } from '@angular/core';
-
-// Mock Component
-@Component({
-  selector: 'app-card-xl',
-  template: '',
-  standalone: true,
-})
-class MockCardXlComponent {
-  @Input() mapSRC: string | undefined;
-  @Input() mapName: string | undefined;
-}
+import { provideRouter } from '@angular/router';
 
 describe('AssignmentRecordPageComponent', () => {
   let component: AssignmentRecordPageComponent;
@@ -31,8 +19,15 @@ describe('AssignmentRecordPageComponent', () => {
   beforeEach(async () => {
     mockTerritoryDataService = {
       getCardAssigned: vi.fn().mockReturnValue(of([{ id: '1', territory: '1' }])),
-      getRevisionCardTerritorie: vi.fn().mockReturnValue(of([{ id: '2', territory: '2' }])),
-      getMaps: vi.fn().mockReturnValue(of([{ maps: [{ name: 'urbano', label: 'map' }] }])),
+      getRevisionCardTerritorie: vi.fn().mockReturnValue(
+        of([
+          { id: 'done', driver: 'Ana', numberTerritory: '3', revisionComplete: true },
+          { id: 'todo', driver: 'Luis', numberTerritory: '5' },
+        ]),
+      ),
+      getMaps: vi
+        .fn()
+        .mockReturnValue(of([{ maps: [{ name: 'urbano', link: 'wheelwright', src: 'a.svg' }] }])),
       getNumberTerritory: vi
         .fn()
         .mockReturnValue(of([{ wheelwright: [{ territorio: 1 }], rural: [{ territorio: 1 }] }])),
@@ -53,16 +48,12 @@ describe('AssignmentRecordPageComponent', () => {
     await TestBed.configureTestingModule({
       imports: [AssignmentRecordPageComponent, ReactiveFormsModule],
       providers: [
+        provideRouter([]),
         { provide: TerritoryDataService, useValue: mockTerritoryDataService },
         { provide: CardService, useValue: mockCardService },
         { provide: SpinnerService, useValue: mockSpinnerService },
       ],
-    })
-      .overrideComponent(AssignmentRecordPageComponent, {
-        remove: { imports: [CardXlComponent] },
-        add: { imports: [MockCardXlComponent] },
-      })
-      .compileComponents();
+    }).compileComponents();
   });
 
   beforeEach(() => {
@@ -85,7 +76,38 @@ describe('AssignmentRecordPageComponent', () => {
     expect(mockTerritoryDataService['getCardAssigned']).toHaveBeenCalled();
     expect(mockTerritoryDataService['getRevisionCardTerritorie']).toHaveBeenCalled();
     expect(component.allCardsAssigned()).toHaveLength(1);
-    expect(component.allCardsReceived()).toHaveLength(1);
+    expect(component.allCardsReceived()).toHaveLength(2);
+  });
+
+  it('should initialize form location and populate available territories on load', () => {
+    expect(component.formCard().get('location')?.value).toBe(component.congregationName);
+    expect(component.availableTerritoryNumbers()).toEqual([{ territorio: 1 }]);
+    expect(component.formCard().get('territory')?.value).toBe(1);
+  });
+
+  it('should resolve territories when congregationName differs from congregationKey', () => {
+    component.congregationName = 'Maria Teresa';
+    component.congregationKey = 'mariaTeresa';
+    component.territoryNumberOfLocalStorage.set({
+      mariaTeresa: [{ collection: 'TerritorioMT1', territorio: 10 }],
+      rural: [{ collection: 'TerritorioR1', territorio: 20 }],
+    });
+    component.formCard().get('location')?.setValue('Maria Teresa');
+
+    component.updateAvailableTerritories();
+
+    expect(component.availableTerritoryNumbers()).toEqual([
+      { collection: 'TerritorioMT1', territorio: 10 },
+    ]);
+    expect(component.formCard().get('territory')?.value).toBe(10);
+
+    component.formCard().get('location')?.setValue('Rural');
+    component.onLocationChange();
+
+    expect(component.availableTerritoryNumbers()).toEqual([
+      { collection: 'TerritorioR1', territorio: 20 },
+    ]);
+    expect(component.formCard().get('territory')?.value).toBe(20);
   });
 
   it('should get maps from session storage if exists', () => {
@@ -136,5 +158,47 @@ describe('AssignmentRecordPageComponent', () => {
     component.cardDelete();
     expect(mockTerritoryDataService['deleteCardTerritorie']).toHaveBeenCalledWith(card);
     expect(component.cardConfirmation()).toBeNull();
+  });
+
+  describe('layout', () => {
+    const element = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const sectionTitles = (): string[] =>
+      Array.from(element().querySelectorAll('h1, h2')).map((h) => (h.textContent ?? '').trim());
+
+    it('opens with the register of each locality, then the cards to review', () => {
+      expect(sectionTitles()).toEqual([
+        'Registro de territorios',
+        'Registro por localidad',
+        'Tarjetas por revisar',
+        'Territorios personales',
+      ]);
+    });
+
+    it('counts the cards not reviewed and lists them first', () => {
+      expect(component.pendingReviewCount()).toBe(1);
+      expect(element().textContent).toContain('1 sin revisar');
+      expect(component.cardsToReview().map((c) => c.id)).toEqual(['todo', 'done']);
+    });
+
+    it('shows each card to review as one compact row', () => {
+      const rows = Array.from(element().querySelectorAll('.review-card'));
+
+      expect(
+        rows.map((r) => r.querySelector('button')?.textContent?.replace(/\s+/g, ' ').trim()),
+      ).toEqual([
+        expect.stringContaining('Territorio 5 · Luis'),
+        expect.stringContaining('Territorio 3 · Ana'),
+      ]);
+      expect(rows[0].textContent).toContain('Sin revisar');
+      expect(rows[1].textContent).toContain('Revisada');
+    });
+
+    it('links each locality with its name', () => {
+      const link = element().querySelector('section[aria-labelledby="localities-title"] a');
+
+      expect(link?.textContent).toContain('Wheelwright');
+      expect(link?.textContent).toContain('Registro completo y PDF');
+      expect(link?.getAttribute('href')).toBe('/wheelwright');
+    });
   });
 });

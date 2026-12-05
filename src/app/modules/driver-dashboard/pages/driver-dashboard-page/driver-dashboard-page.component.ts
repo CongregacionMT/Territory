@@ -12,54 +12,75 @@ import { NgClass, TitleCasePipe, DatePipe } from '@angular/common';
 import { TerritoryDataService } from '@core/services/territory-data.service';
 import { AuthService } from '@core/services/auth.service';
 import { SpinnerService } from '@core/services/spinner.service';
-import { Departure } from '@core/models/Departures';
+import { Departure, WeeklyDeparture } from '@core/models/Departures';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { environment } from '@environments/environment';
+import { firstValueFrom } from 'rxjs';
+import { DialogService } from '@core/services/dialog.service';
+import { IconComponent } from '../../../../shared/ui/icon/icon.component';
+import { namesInclude, todayIsoDate } from '../../../../shared/utils/day-card.utils';
+import { CardStatus, getCardStatusInfo } from '../../../../shared/utils/card-status.utils';
+import { PendingReceiptsService } from '@core/services/pending-receipts.service';
+import {
+  departureSortKey,
+  friendlyDay,
+  territoryRoute,
+} from '../../../../shared/utils/departure-day.utils';
 
 interface DriverCard {
   weekId: string;
   departure: Departure;
-  status: 'pending' | 'delayed' | 'received' | 'canceled';
+  status: CardStatus;
   daysDelayed: number;
 }
 
-function getCardStatusInfo(
-  dep: Departure,
-  today: Date,
-): { status: DriverCard['status']; daysDelayed: number; skip: boolean } {
-  let daysDelayed = 0;
-  if (dep.date) {
-    const depDate = new Date(dep.date + 'T00:00:00');
-    daysDelayed = Math.floor((today.getTime() - depDate.getTime()) / (1000 * 3600 * 24));
-    if (daysDelayed > 15) return { status: 'pending', daysDelayed: 0, skip: true };
-  }
+/** A departure that has not happened yet: there is no card to send for it. */
+function isUpcoming(card: DriverCard): boolean {
+  return (card.departure.date ?? '') > todayIsoDate();
+}
 
-  let status: DriverCard['status'] = 'pending';
-  if (dep.cardStatus === 'received') {
-    status = 'received';
-  } else if (dep.cardStatus === 'canceled') {
-    status = 'canceled';
-  } else if (daysDelayed > 0) {
-    status = 'delayed';
-  }
+function sortKeyOf(card: DriverCard): string {
+  return departureSortKey(card.departure.date ?? '', card.departure.schedule);
+}
 
-  return { status, daysDelayed: daysDelayed > 0 ? daysDelayed : 0, skip: false };
+/** A driver's cards in one week; the ones queued on the phone count as received. */
+function driverCardsOf(weekly: WeeklyDeparture, name: string, waiting: Set<string>): DriverCard[] {
+  return (weekly.departure ?? [])
+    .filter((dep) => !dep.isEvent && namesInclude(dep.driver ?? '', name))
+    .flatMap((departure) => {
+      const info = getCardStatusInfo(departure);
+      if (info.skip) return [];
+      const queued = waiting.has(`${weekly.weekId}|${departure.departureId}`);
+      return [
+        {
+          weekId: weekly.weekId,
+          departure,
+          status: queued ? ('received' as const) : info.status,
+          daysDelayed: info.daysDelayed,
+        },
+      ];
+    });
 }
 
 @Component({
   selector: 'app-driver-dashboard-page',
   templateUrl: './driver-dashboard-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, NgClass, TitleCasePipe, DatePipe],
+  imports: [RouterLink, NgClass, TitleCasePipe, DatePipe, IconComponent],
+  providers: [DialogService],
 })
 export class DriverDashboardPageComponent implements OnInit {
   private readonly territoryDataService = inject(TerritoryDataService);
   private readonly authService = inject(AuthService);
   private readonly spinner = inject(SpinnerService);
+  private readonly dialog = inject(DialogService);
+  private readonly receipts = inject(PendingReceiptsService);
 
   readonly driverName = this.authService.driverName;
+  protected readonly friendlyDay = friendlyDay;
+  protected readonly territoryRoute = territoryRoute;
   readonly isAdmin = this.authService.isAdmin;
-  activeTab = signal<'mis-tarjetas' | 'control'>('mis-tarjetas');
+  /** Pending cards, sent/canceled history, or (admins) the control of every driver. */
+  section = signal<'pending' | 'history' | 'control'>('pending');
 
   // Data
   private readonly weeklyDepartures = toSignal(this.territoryDataService.getWeeklyDepartures(15), {
@@ -68,32 +89,12 @@ export class DriverDashboardPageComponent implements OnInit {
 
   readonly myCards = computed<DriverCard[]>(() => {
     const deps = this.weeklyDepartures() || [];
-    const name = this.driverName()?.toLowerCase().trim();
+    const name = this.driverName();
     if (!name) return [];
 
-    const cards: DriverCard[] = [];
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    for (const weekly of deps) {
-      if (!weekly.departure) continue;
-
-      for (const dep of weekly.departure) {
-        // Ignorar eventos o salidas de otros conductores
-        if (dep.isEvent || !dep.driver) continue;
-        if (dep.driver.toLowerCase().trim() !== name) continue;
-
-        const info = getCardStatusInfo(dep, today);
-        if (info.skip) continue;
-
-        cards.push({
-          weekId: weekly.weekId,
-          departure: dep,
-          status: info.status,
-          daysDelayed: info.daysDelayed,
-        });
-      }
-    }
+    // Sent without internet: waiting on the phone, so not to be sent again.
+    const waiting = new Set(this.receipts.pending().map((r) => `${r.weekId}|${r.departureId}`));
+    const cards = deps.flatMap((weekly) => driverCardsOf(weekly, name, waiting));
 
     // Ordenar: primero las retrasadas, luego pendientes, luego canceladas/recibidas
     return cards.sort((a, b) => {
@@ -108,8 +109,16 @@ export class DriverDashboardPageComponent implements OnInit {
     });
   });
 
-  readonly pendingCards = computed(() =>
+  private readonly openCards = computed(() =>
     this.myCards().filter((c) => c.status === 'pending' || c.status === 'delayed'),
+  );
+  /** Cards to send now: today's departures and the delayed ones. */
+  readonly pendingCards = computed(() => this.openCards().filter((c) => !isUpcoming(c)));
+  /** Departures still to come, soonest first. */
+  readonly upcomingCards = computed(() =>
+    this.openCards()
+      .filter(isUpcoming)
+      .sort((a, b) => sortKeyOf(a).localeCompare(sortKeyOf(b))),
   );
   readonly historyCards = computed(() =>
     this.myCards().filter((c) => c.status === 'received' || c.status === 'canceled'),
@@ -119,8 +128,6 @@ export class DriverDashboardPageComponent implements OnInit {
     if (!this.isAdmin()) return [];
 
     const deps = this.weeklyDepartures() || [];
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
 
     const driversMap = new Map<
       string,
@@ -136,7 +143,7 @@ export class DriverDashboardPageComponent implements OnInit {
       const driverNameOriginal = dep.driver;
       const driverKey = driverNameOriginal.toLowerCase().trim();
 
-      const info = getCardStatusInfo(dep, today);
+      const info = getCardStatusInfo(dep);
       if (info.skip || (info.status !== 'pending' && info.status !== 'delayed')) continue;
 
       const card: DriverCard = {
@@ -172,12 +179,33 @@ export class DriverDashboardPageComponent implements OnInit {
       .sort((a, b) => b.delayed - a.delayed || b.pending - a.pending);
   });
 
+  /** Delayed cards of every driver: the reason to open "Control". */
+  readonly delayedOfAllDrivers = computed(() =>
+    this.allDriversControlCards().reduce((total, driver) => total + driver.delayed, 0),
+  );
+
+  /** Set once the person picks a tab, so the automatic choice never overrides them. */
+  private tabChosen = false;
+
   constructor() {
     effect(() => {
       if (this.weeklyDepartures().length > 0) {
         this.spinner.cerrarSpinner();
       }
     });
+    // An admin brought here by the red badge for someone else's card lands on "Control".
+    effect(() => {
+      if (this.tabChosen || this.weeklyDepartures().length === 0) return;
+      if (this.pendingCards().length === 0 && this.delayedOfAllDrivers() > 0) {
+        this.section.set('control');
+      }
+    });
+  }
+
+  /** A tab picked by the person. */
+  selectSection(section: 'pending' | 'history' | 'control'): void {
+    this.tabChosen = true;
+    this.section.set(section);
   }
 
   ngOnInit(): void {
@@ -192,14 +220,19 @@ export class DriverDashboardPageComponent implements OnInit {
     return daysOfWeek[date.getDay()];
   }
 
+  private async confirm(message: string, confirmLabel: string): Promise<boolean> {
+    const answer = await firstValueFrom(
+      this.dialog.confirmDialog(message, true, { title: 'Confirmar', confirmLabel }),
+    );
+    return answer === true;
+  }
+
   async markAsCanceled(card: DriverCard): Promise<void> {
-    if (
-      !confirm(
-        `¿Estás seguro de que querés marcar la salida del ${this.getDayOfWeek(card.departure.date || '')} como no realizada/cancelada?`,
-      )
-    ) {
-      return;
-    }
+    const confirmed = await this.confirm(
+      `¿Estás seguro de que querés marcar la salida del ${this.getDayOfWeek(card.departure.date || '')} como no realizada/cancelada?`,
+      'Sí, no se hizo',
+    );
+    if (!confirmed) return;
 
     this.spinner.cargarSpinner();
     try {
@@ -221,13 +254,11 @@ export class DriverDashboardPageComponent implements OnInit {
   }
 
   async markAsReceived(card: DriverCard): Promise<void> {
-    if (
-      !confirm(
-        `¿Estás seguro de que querés marcar la salida del ${this.getDayOfWeek(card.departure.date || '')} como recibida?`,
-      )
-    ) {
-      return;
-    }
+    const confirmed = await this.confirm(
+      `¿Estás seguro de que querés marcar la salida del ${this.getDayOfWeek(card.departure.date || '')} como recibida?`,
+      'Sí, recibida',
+    );
+    if (!confirmed) return;
 
     this.spinner.cargarSpinner();
     try {
@@ -245,16 +276,5 @@ export class DriverDashboardPageComponent implements OnInit {
     } finally {
       this.spinner.cerrarSpinner();
     }
-  }
-
-  getNormalizedLocation(location: string): string {
-    const locality = environment.localities.find((l) => l.key === location);
-    return locality ? locality.territoryPrefix : location;
-  }
-
-  getTerritoryRoute(location: string, territory: string): string {
-    return (
-      '/territorios/' + this.getNormalizedLocation(location) + '-' + territory.replace(/\D/g, '')
-    );
   }
 }

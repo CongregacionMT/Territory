@@ -108,11 +108,10 @@
       <label [class]="labelClass" [for]="idBase() + '-schedule'">Horario</label>
       <input
         #scheduleField
-        type="time"
+        appTimeInput
         [id]="idBase() + '-schedule'"
         [class]="fieldClass"
-        [value]="scheduleValue"
-        (input)="onChangeInput($event, 'schedule')"
+        [formControl]="scheduleControl"
       />
     </div>
 
