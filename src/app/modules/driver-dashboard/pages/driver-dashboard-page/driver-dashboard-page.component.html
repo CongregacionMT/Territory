@@ -233,7 +233,18 @@
                   </div>
                 </div>
 
-                <div class="flex gap-2 w-full sm:w-auto">
+                <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                  @if (reminderUrl(driver.driverName, card); as waUrl) {
+                    <a
+                      [href]="waUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 min-h-11 px-4 rounded-xl bg-success/15 text-success border border-success/40 font-medium no-underline"
+                      [attr.aria-label]="'Enviar recordatorio por WhatsApp a ' + driver.driverName"
+                    >
+                      <app-icon name="bell" small />Recordar
+                    </a>
+                  }
                   @if (card.departure.territory && card.departure.territory.length > 0) {
                     <a
                       [routerLink]="territoryRoute(card.departure.location, card.departure.territory[0])"

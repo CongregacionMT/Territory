@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { Departure, WeeklyDeparture } from '@core/models/Departures';
+import { User } from '@core/models/User';
 import { AuthService } from '@core/services/auth.service';
 import { DialogService } from '@core/services/dialog.service';
 import { SpinnerService } from '@core/services/spinner.service';
@@ -37,7 +38,7 @@ describe('DriverDashboardPageComponent', () => {
   let fixture: ComponentFixture<DriverDashboardPageComponent>;
   let component: DriverDashboardPageComponent;
 
-  const setup = (departures: Departure[], admin = false): HTMLElement => {
+  const setup = (departures: Departure[], admin = false, users: User[] = []): HTMLElement => {
     isAdmin.set(admin);
     const weeks: WeeklyDeparture[] = [{ weekId: '2026-11-23', departure: departures }];
     TestBed.configureTestingModule({
@@ -47,6 +48,7 @@ describe('DriverDashboardPageComponent', () => {
           provide: TerritoryDataService,
           useValue: {
             getWeeklyDepartures: () => of(weeks),
+            getUsers: () => of(users),
             markDepartureAsCanceled: markCanceled,
             markDepartureAsReceived: markReceived,
           },
@@ -196,6 +198,34 @@ describe('DriverDashboardPageComponent', () => {
 
       expect(el.textContent).toContain('Marcos');
       expect(el.textContent).toContain('1 atrasadas');
+    });
+
+    it('renders a WhatsApp reminder link in Control when the driver has a phone number', () => {
+      const el = setup(
+        [
+          departure({
+            date: isoDay(-2),
+            driver: 'Marcos Gómez',
+            departureId: 'm1',
+            territory: ['17'],
+          }),
+        ],
+        true,
+        [{ user: 'mgomez', displayName: 'Marcos Gómez', phone: '+54 9 2473 555666' }],
+      );
+
+      component.section.set('control');
+      fixture.detectChanges();
+
+      const reminderLink = el.querySelector<HTMLAnchorElement>(
+        'a[aria-label="Enviar recordatorio por WhatsApp a Marcos Gómez"]',
+      );
+      expect(reminderLink).not.toBeNull();
+      expect(reminderLink?.href).toContain('https://wa.me/5492473555666?text=');
+      const decoded = decodeURIComponent(reminderLink?.href.split('?text=')[1] ?? '');
+      expect(decoded).toContain('Hola Marcos, buen día.');
+      expect(decoded).not.toContain('Gómez');
+      expect(decoded).toContain('/territorios/TerritorioW-17?departureId=m1&weekId=2026-11-23');
     });
 
     it('shows the "all up to date" message when nothing is pending', () => {

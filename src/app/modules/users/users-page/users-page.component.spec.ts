@@ -72,14 +72,25 @@ describe('UsersPageComponent', () => {
     expect(mockFeatureService.createUser).not.toHaveBeenCalled();
   });
 
-  it('should call createUser on submit and reset form on success', async () => {
-    component.formUser.patchValue({ user: 'new_user', password: '123', rol: 'admin' });
+  it('should call createUser on submit with trimmed phone and reset form on success', async () => {
+    component.formUser.patchValue({
+      user: 'new_user',
+      password: '123',
+      phone: ' +54 9 2473 123456 ',
+      isAdmin: true,
+    });
     mockFeatureService.createUser.mockResolvedValue(true);
 
     await component.submitUser();
 
-    expect(mockFeatureService.createUser).toHaveBeenCalled();
+    expect(mockFeatureService.createUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user: 'new_user',
+        phone: '+54 9 2473 123456',
+      }),
+    );
     expect(component.formUser.value.user).toBe(''); // Form reset
+    expect(component.formUser.value.phone).toBe('');
     expect(mockSnackBar.open).toHaveBeenCalledWith(
       '👤 Usuario creado con éxito',
       'ok',
@@ -89,13 +100,18 @@ describe('UsersPageComponent', () => {
 
   it('should call updateUser when editing an existing user', async () => {
     mockFeatureService.updateUser.mockResolvedValue(true);
-    component.editUser({ user: 'test', rol: 'admin', password: '123' } as never);
+    component.editUser({
+      user: 'test',
+      rol: 'admin',
+      password: '123',
+      phone: '5492473000111',
+    } as never);
 
     await component.submitUser();
 
     expect(mockFeatureService.updateUser).toHaveBeenCalledWith(
       'test',
-      expect.objectContaining({ user: 'test', rol: 'admin' }),
+      expect.objectContaining({ user: 'test', rol: 'admin', phone: '5492473000111' }),
     );
     expect(component.editingUserId()).toBeNull();
     expect(mockSnackBar.open).toHaveBeenCalledWith(

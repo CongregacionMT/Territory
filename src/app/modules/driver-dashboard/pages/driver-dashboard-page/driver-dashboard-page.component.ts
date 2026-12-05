@@ -13,6 +13,7 @@ import { TerritoryDataService } from '@core/services/territory-data.service';
 import { AuthService } from '@core/services/auth.service';
 import { SpinnerService } from '@core/services/spinner.service';
 import { Departure, WeeklyDeparture } from '@core/models/Departures';
+import { User } from '@core/models/User';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { DialogService } from '@core/services/dialog.service';
@@ -20,6 +21,10 @@ import { IconComponent } from '../../../../shared/ui/icon/icon.component';
 import { namesInclude, todayIsoDate } from '../../../../shared/utils/day-card.utils';
 import { CardStatus, getCardStatusInfo } from '../../../../shared/utils/card-status.utils';
 import { PendingReceiptsService } from '@core/services/pending-receipts.service';
+import {
+  buildCardReminderWhatsAppUrl,
+  findUserPhoneForDriver,
+} from '../../../../shared/utils/card-reminder.utils';
 import {
   departureSortKey,
   friendlyDay,
@@ -85,6 +90,9 @@ export class DriverDashboardPageComponent implements OnInit {
   // Data
   private readonly weeklyDepartures = toSignal(this.territoryDataService.getWeeklyDepartures(15), {
     initialValue: [],
+  });
+  private readonly users = toSignal(this.territoryDataService.getUsers(), {
+    initialValue: [] as User[],
   });
 
   readonly myCards = computed<DriverCard[]>(() => {
@@ -212,6 +220,22 @@ export class DriverDashboardPageComponent implements OnInit {
     if (this.weeklyDepartures().length === 0) {
       this.spinner.cargarSpinner();
     }
+  }
+
+  reminderUrl(driverName: string, card: DriverCard): string | null {
+    const contact = findUserPhoneForDriver(this.users(), driverName);
+    if (!contact) return null;
+
+    return buildCardReminderWhatsAppUrl({
+      phone: contact.phone,
+      driverName: contact.displayName,
+      territories: card.departure.territory,
+      date: card.departure.date ?? '',
+      location: card.departure.location ?? '',
+      departureId: card.departure.departureId,
+      weekId: card.weekId,
+      origin: globalThis.location?.origin ?? '',
+    });
   }
 
   getDayOfWeek(dateString: string): string {

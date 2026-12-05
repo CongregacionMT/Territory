@@ -46,6 +46,15 @@
             </span>
           </div>
 
+          @if (user.phone) {
+            <div class="flex items-center text-sm text-content-muted gap-2">
+              <span class="font-medium text-content-muted">Teléfono:</span>
+              <span class="font-mono bg-surface px-2 py-0.5 rounded border border-outline/40 text-content select-all">
+                {{ user.phone }}
+              </span>
+            </div>
+          }
+
           @if (user.rol !== 'admin' && user.tokens?.length) {
             <div class="mt-1">
               <span class="block text-xs font-semibold text-content-muted uppercase tracking-wider mb-1">
@@ -148,6 +157,21 @@
           class="w-full bg-surface border border-outline/40 rounded-lg px-3.5 py-2.5 text-base text-content focus:outline-none focus:border-primary transition-colors placeholder:text-content"
           placeholder="Ej: Juan Pérez"
           formControlName="displayName"
+        />
+      </div>
+
+      <!-- Teléfono -->
+      <div class="flex flex-col gap-1.5">
+        <label for="new-phone" class="text-content font-semibold text-sm">
+          Teléfono (WhatsApp)
+        </label>
+        <input
+          id="new-phone"
+          type="tel"
+          class="w-full bg-surface border border-outline/40 rounded-lg px-3.5 py-2.5 text-base text-content focus:outline-none focus:border-primary transition-colors placeholder:text-content"
+          placeholder="Ej: +54 9 2473 123456"
+          formControlName="phone"
+          autocomplete="tel"
         />
       </div>
 

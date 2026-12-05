@@ -1,4 +1,5 @@
 import { Component, inject, signal, ChangeDetectionStrategy, DestroyRef } from '@angular/core';
+import { Clipboard } from '@angular/cdk/clipboard';
 import { NgClass } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -27,6 +28,7 @@ import { MatDialogModule } from '@angular/material/dialog';
 export class UsersPageComponent {
   featureService = inject(UsersFeatureService);
   private readonly _snackBar = inject(MatSnackBar);
+  private readonly clipboard = inject(Clipboard);
   private readonly dialogService = inject(DialogService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
@@ -40,6 +42,7 @@ export class UsersPageComponent {
       [(control: AbstractControl): ValidationErrors | null => Validators.required(control)],
     ],
     displayName: [''],
+    phone: [''],
     password: [
       '',
       [(control: AbstractControl): ValidationErrors | null => Validators.required(control)],
@@ -54,15 +57,11 @@ export class UsersPageComponent {
       if (navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(textToCopy);
       } else {
-        const dummyInput = document.createElement('input');
-        document.body.appendChild(dummyInput);
-        dummyInput.value = textToCopy;
-        dummyInput.select();
-        document.execCommand('copy');
-        document.body.removeChild(dummyInput);
+        this.clipboard.copy(textToCopy);
       }
       this.alertSnack();
     } catch {
+      this.clipboard.copy(textToCopy);
       this.alertSnack();
     }
   }
@@ -78,6 +77,7 @@ export class UsersPageComponent {
     this.formUser.patchValue({
       user: user.user,
       displayName: user.displayName || '',
+      phone: user.phone || '',
       password: user.password || '',
       isAdmin: user.rol === 'admin',
       tokens: user.tokens || [],
@@ -88,7 +88,7 @@ export class UsersPageComponent {
 
   cancelEdit(): void {
     this.editingUserId.set(null);
-    this.formUser.reset({ isAdmin: false, tokens: [], displayName: '' });
+    this.formUser.reset({ isAdmin: false, tokens: [], displayName: '', phone: '' });
   }
 
   async submitUser(): Promise<void> {
@@ -102,6 +102,7 @@ export class UsersPageComponent {
     const userPayload: User = {
       user: rawVal.user,
       displayName: rawVal.displayName,
+      phone: rawVal.phone.trim(),
       password: rawVal.password,
       rol: rawVal.isAdmin ? 'admin' : 'conductor',
       tokens: rawVal.tokens,
