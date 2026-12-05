@@ -13,6 +13,11 @@
   overflow: hidden;
   background: #e8e8e8;
 
+  @media (max-width: 767px) {
+    height: 340px;
+    min-height: 340px;
+  }
+
   &.loaded {
     background: transparent;
   }

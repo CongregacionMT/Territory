@@ -1,7 +1,7 @@
-<div class="min-h-screen py-4 px-3 text-content">
+<div class="py-3 sm:py-4 px-3 text-content">
   <!-- Header -->
   <div class="max-w-3xl mx-auto mb-4 text-center">
-    <h1 class="m-0 text-3xl font-bold tracking-tight text-content">
+    <h1 class="m-0 text-2xl sm:text-3xl font-bold tracking-tight text-content">
       Territorio {{ card().numberTerritory }}
     </h1>
     <p class="m-0 mt-1 text-content-muted">{{ card().location | titlecase }}</p>
@@ -30,14 +30,14 @@
         </app-territory-map>
       }
       @if (kmlUrl()) {
-        <div class="w-full flex items-center gap-2 px-2 pt-2 pb-1">
+        <div class="w-full flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 px-2 pt-2 pb-1">
           <span id="map-kind-label" class="text-sm font-medium text-content-muted shrink-0">Mapa:</span>
-          <div class="flex-1 flex p-1 gap-1 rounded-xl bg-surface-3" role="radiogroup" aria-labelledby="map-kind-label">
+          <div class="w-full sm:flex-1 grid grid-cols-3 p-1 gap-1 rounded-xl bg-surface-3" role="radiogroup" aria-labelledby="map-kind-label">
             @for (option of mapOptions; track option.value) {
               <button
                 type="button"
                 role="radio"
-                class="flex-1 min-h-10 px-2 rounded-lg border-0 text-sm font-medium cursor-pointer"
+                class="min-w-0 min-h-10 px-1.5 sm:px-2 rounded-lg border-0 text-xs sm:text-sm font-medium whitespace-nowrap truncate cursor-pointer"
                 [class]="mapPreference.preference() === option.value ? 'bg-surface-2 text-content shadow-sm' : 'bg-transparent text-content-muted'"
                 [attr.aria-checked]="mapPreference.preference() === option.value"
                 (click)="mapPreference.set(option.value)"
@@ -52,7 +52,7 @@
 
     <!-- Formulario -->
     @if (dataLoaded()) {
-      <div class="bg-surface-2 border border-outline/30 rounded-2xl p-4">
+      <div class="bg-surface-2 border border-outline/30 rounded-2xl p-3 sm:p-4">
         <form
           appFocusInvalidInput
           [formGroup]="formCard()"
@@ -77,13 +77,13 @@
           </div>
 
           <!-- Manzanas completadas -->
-          <div class="rounded-xl p-4 border transition-colors duration-500"
+          <div class="rounded-xl p-3 sm:p-4 border transition-colors duration-500"
                [ngClass]="applesProgress() === 100
                 ? 'bg-success/10 border-success'
                 : 'bg-surface border-outline/30'">
-            <div class="flex justify-between items-center mb-3">
+            <div class="flex flex-wrap justify-between items-baseline gap-x-2 gap-y-1 mb-3">
               <p class="m-0 text-base font-bold text-content">Manzanas completadas</p>
-              <span class="font-bold text-sm text-success tabular-nums">
+              <span class="font-bold text-sm text-success tabular-nums shrink-0 whitespace-nowrap">
                 {{ applesProgress() }}% ({{ checkedApples() }}/{{ totalApples() }})
               </span>
             </div>
@@ -100,11 +100,11 @@
                    [style.width.%]="applesProgress()"></div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div class="grid grid-cols-1 min-[340px]:grid-cols-2 sm:grid-cols-3 gap-2">
               @for (apple of card().applesData; track $index) {
                 <label
                   [for]="'apple-' + $index"
-                  class="cursor-pointer flex items-center gap-3 min-h-[52px] px-3.5 rounded-xl border transition-colors duration-150 select-none focus-within:ring-2 focus-within:ring-primary"
+                  class="cursor-pointer flex items-center gap-2 sm:gap-3 min-w-0 min-h-[48px] sm:min-h-[52px] px-2.5 sm:px-3.5 rounded-xl border transition-colors duration-150 select-none focus-within:ring-2 focus-within:ring-primary"
                   [ngClass]="apple.checked
                     ? 'bg-success/10 border-success'
                     : 'bg-surface-2 border-outline hover:bg-surface-3'"
@@ -118,7 +118,7 @@
                     (change)="onAppleToggle(apple, $event)"
                   />
                   <span
-                    class="w-6 h-6 rounded-[7px] flex-shrink-0 flex items-center justify-center border-2 transition-colors"
+                    class="w-5 h-5 sm:w-6 sm:h-6 rounded-[6px] sm:rounded-[7px] flex-shrink-0 flex items-center justify-center border-2 transition-colors"
                     [ngClass]="apple.checked
                       ? 'bg-success border-success text-success-on'
                       : 'bg-transparent border-outline'"
@@ -128,7 +128,7 @@
                       <app-icon name="check" small />
                     }
                   </span>
-                  <span class="text-base font-medium text-content">
+                  <span class="min-w-0 flex-1 text-sm sm:text-base font-medium text-content whitespace-nowrap truncate">
                     {{ apple.name }}
                   </span>
                 </label>
@@ -137,25 +137,25 @@
           </div>
 
           <!-- Fechas -->
-          <div class="flex flex-row gap-3">
-            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="min-w-0 flex flex-col gap-1.5">
               <label for="start" class="text-content font-semibold text-base">Inicio</label>
               <input
                 id="start"
                 type="date"
-                class="w-full min-w-0 min-h-12 bg-surface border border-outline rounded-xl px-2.5 text-base text-content focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-colors"
+                class="w-full min-w-0 min-h-12 bg-surface border border-outline rounded-xl px-3 text-base text-content focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-colors"
                 formControlName="start"
               />
               @if (startError()) {
                 <div class="text-danger text-sm mt-0.5" role="alert">Ingresá la fecha de inicio</div>
               }
             </div>
-            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+            <div class="min-w-0 flex flex-col gap-1.5">
               <label for="end" class="text-content font-semibold text-base">Conclusión</label>
               <input
                 id="end"
                 type="date"
-                class="w-full min-w-0 min-h-12 bg-surface border border-outline rounded-xl px-2.5 text-base text-content focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-colors"
+                class="w-full min-w-0 min-h-12 bg-surface border border-outline rounded-xl px-3 text-base text-content focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-colors"
                 formControlName="end"
               />
               @if (endError()) {
@@ -179,16 +179,16 @@
           </div>
 
           <!-- Botones -->
-          <div class="flex flex-row gap-3 mt-2">
+          <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3 mt-2">
             <button
               type="submit"
-              class="flex-1 inline-flex items-center justify-center gap-2 min-h-12 rounded-xl border-0 bg-primary text-primary-on font-medium text-base cursor-pointer"
+              class="w-full sm:flex-1 inline-flex items-center justify-center gap-2 min-h-12 px-4 rounded-xl border-0 bg-primary text-primary-on font-medium text-base cursor-pointer"
             >
               <app-icon name="upload" small />Enviar tarjeta
             </button>
             <button
               type="button"
-              class="min-h-12 px-5 rounded-xl border border-outline bg-transparent text-content font-medium text-base cursor-pointer"
+              class="w-full sm:w-auto min-h-12 px-5 rounded-xl border border-outline bg-transparent text-content font-medium text-base cursor-pointer"
               (click)="goBack()"
             >
               Cancelar
